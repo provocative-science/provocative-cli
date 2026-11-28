@@ -1,0 +1,60 @@
+name: promote to customers
+
+# Copies a VALIDATED internal image to the customer-facing package, by digest (no rebuild):
+#   ghcr.io/provocative-science/provocative-cli-internal:vX.Y.Z -> ghcr.io/provocative-science/provocative-cli:vX.Y.Z (+ :latest)
+# Gates: the GitHub environment "customer-release" (required reviewer) and a validation record
+# docs/validation/vX.Y.Z.md at that tag (real GPU hosts, inside and outside the container).
+# The public package's visibility is set to Public once, by an org owner, in the package settings.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "tag to promote, e.g. v0.2.0"
+        required: true
+      latest:
+        description: "also move :latest"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write   # keyless cosign signature
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment: customer-release
+    env:
+      INTERNAL: ghcr.io/provocative-science/provocative-cli-internal
+      PUBLIC: ghcr.io/provocative-science/provocative-cli
+      V: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version }}
+      - name: validation record exists at the tag
+        run: |
+          test -f "docs/validation/$V.md" || { echo "docs/validation/$V.md missing at $V: validate on GPU hosts first"; exit 1; }
+          grep -q "^Verdict: PASS" "docs/validation/$V.md" || { echo "validation record is not a PASS"; exit 1; }
+      - name: copy by digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          digest=$(docker buildx imagetools inspect "$INTERNAL:$V" --format '{{json .Manifest}}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["digest"])')
+          echo "internal $INTERNAL:$V = $digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          args=(--tag "$PUBLIC:$V")
+          [ "${{ inputs.latest }}" = true ] && args+=(--tag "$PUBLIC:latest")
+          docker buildx imagetools create "${args[@]}" "$INTERNAL@$digest"
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@v3
+      - name: sign (keyless)
+        run: cosign sign --yes "$PUBLIC@$DIGEST"
+      - name: summary
+        run: |
+          {
+            echo "Promoted $INTERNAL@$DIGEST to $PUBLIC:$V"
+            echo "Verify: cosign verify $PUBLIC:$V --certificate-identity-regexp 'https://github.com/provocative-science/provocative-cli/' --certificate-oidc-issuer https://token.actions.githubusercontent.com"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

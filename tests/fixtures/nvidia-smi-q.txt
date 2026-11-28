@@ -1,0 +1,100 @@
+
+==============NVSMI LOG==============
+
+Timestamp                                 : Fri Nov 27 09:00:00 2026
+Driver Version                            : 570.172.08
+CUDA Version                              : 12.8
+
+Attached GPUs                             : 2
+GPU 00000000:1B:00.0
+    Product Name                          : NVIDIA B200
+    Serial Number                         : 1650000000001
+    GPU UUID                              : GPU-11111111-2222-3333-4444-555555555501
+    Module ID                             : 1
+    Fabric
+        State                             : Completed
+        Status                            : Success
+    ECC Mode
+        Current                           : Enabled
+        Pending                           : Enabled
+    ECC Errors
+        Volatile
+            SRAM Correctable              : 0
+            SRAM Uncorrectable Parity     : 0
+            SRAM Uncorrectable SEC-DED    : 0
+            DRAM Correctable              : 0
+            DRAM Uncorrectable            : 0
+        Aggregate
+            SRAM Correctable              : 0
+            SRAM Uncorrectable Parity     : 0
+            SRAM Uncorrectable SEC-DED    : 0
+            DRAM Correctable              : 12
+            DRAM Uncorrectable            : 0
+            SRAM Threshold Exceeded       : No
+    Retired Pages
+        Single Bit ECC                    : N/A
+        Double Bit ECC                    : N/A
+        Pending Page Blacklist            : N/A
+    Remapped Rows
+        Correctable Error                 : 0
+        Uncorrectable Error               : 0
+        Pending                           : No
+        Remapping Failure Occurred        : No
+        Bank Remap Availability Histogram
+            Max                           : 3968 bank(s)
+            High                          : 0 bank(s)
+            Partial                       : 0 bank(s)
+            Low                           : 0 bank(s)
+            None                          : 0 bank(s)
+    GPU Recovery Action                   : None
+    Processes
+        GPU instance ID                   : N/A
+        Compute instance ID               : N/A
+        Process ID                        : 4242
+            Type                          : C
+            Name                          : /opt/secret-customer-model/train.py
+            Used GPU Memory               : 1000 MiB
+    Temperature
+        GPU Current Temp                  : 34 C
+
+GPU 00000000:F4:00.0
+    Product Name                          : NVIDIA B200
+    Serial Number                         : 1650000000008
+    GPU UUID                              : GPU-11111111-2222-3333-4444-555555555508
+    Module ID                             : 8
+    Fabric
+        State                             : Completed
+        Status                            : Success
+    ECC Mode
+        Current                           : Enabled
+        Pending                           : Enabled
+    ECC Errors
+        Volatile
+            SRAM Correctable              : 0
+            SRAM Uncorrectable Parity     : 0
+            SRAM Uncorrectable SEC-DED    : 0
+            DRAM Correctable              : 4
+            DRAM Uncorrectable            : 1
+        Aggregate
+            SRAM Correctable              : 0
+            SRAM Uncorrectable Parity     : 0
+            SRAM Uncorrectable SEC-DED    : 0
+            DRAM Correctable              : 677
+            DRAM Uncorrectable            : 3
+            SRAM Threshold Exceeded       : No
+    Remapped Rows
+        Correctable Error                 : 0
+        Uncorrectable Error               : 2
+        Pending                           : Yes
+        Remapping Failure Occurred        : No
+        Bank Remap Availability Histogram
+            Max                           : 3966 bank(s)
+            High                          : 2 bank(s)
+            Partial                       : 0 bank(s)
+            Low                           : 0 bank(s)
+            None                          : 0 bank(s)
+    GPU Recovery Action                   : Drain and Reset
+    Processes                             : None
+    Temperature
+        GPU Current Temp                  : 33 C
+

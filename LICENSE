@@ -1,0 +1,39 @@
+provocative-cli License
+
+Copyright (c) 2026 Provocative Science Holdings, Inc. All rights reserved.
+
+This software (the source code, the provocative.pyz single-file build, the Python packages
+and the container images published as provocative-cli) is licensed, not sold.
+
+1. Permission to use. You may, free of charge, download, install, copy and run this software
+   on any systems you own or operate, including inside your own scripts, automation, CI jobs
+   and internal container images, and you may share the support bundles and reports it
+   produces with anyone you choose.
+
+2. Restrictions. You may not:
+   a. modify, adapt, translate or create derivative works of the software;
+   b. sell, rent, lease, sublicense, publish or otherwise distribute the software, or any part
+      of it, to third parties, except that you may make it available to your own employees and
+      contractors for the use permitted in section 1;
+   c. remove or alter this license or any copyright notice.
+
+3. Feedback. If you send us suggestions or bug reports, we may use them without obligation.
+
+4. Third-party components. The container images contain open-source packages under their own
+   licenses (for example Debian packages); those licenses govern those packages. The file
+   src/provocative_cli/gpu/xid_catalog.py lists identifiers from NVIDIA's public Xid catalog.
+
+5. No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+6. Limitation of liability. IN NO EVENT SHALL PROVOCATIVE SCIENCE HOLDINGS, INC. OR ITS
+   AFFILIATES BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+   CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+   USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+7. Termination. This license ends automatically if you do not comply with it. On termination
+   you must stop using and delete the software.
+
+8. Other agreements. If you have a separate written agreement with Provocative Science
+   Holdings, Inc. that covers this software, that agreement takes precedence where it differs.

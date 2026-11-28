@@ -1,0 +1,61 @@
+"""Run the checks once and assemble a Report."""
+
+from __future__ import annotations
+
+import datetime as dt
+import traceback
+from dataclasses import dataclass
+from typing import Callable, List, Optional
+
+from . import __version__, hostinfo, logs
+from .gpu import health as gpu_health
+from .ib import health as ib_health
+from .model import CheckResult, Report, Status
+from .runner import Runner
+
+
+@dataclass
+class Options:
+    window: dt.timedelta = dt.timedelta(days=7)
+    gpu: bool = True
+    ib: bool = True
+    ib_selector: Optional[str] = None
+    peer: bool = True
+    mlxlink: bool = True
+    keep_process_names: bool = False
+    sysfs_root: str = "/sys"
+    root: str = "/"
+
+
+def _guarded(name: str, fn: Callable[[], CheckResult]) -> CheckResult:
+    try:
+        return fn()
+    except Exception as exc:  # a broken check must not hide the others
+        return CheckResult(name, Status.ERROR, note=f"{type(exc).__name__}: {exc}",
+                           data={"traceback": traceback.format_exc()})
+
+
+def run(runner: Runner, opts: Options, now: Optional[dt.datetime] = None) -> Report:
+    now = now or dt.datetime.now(dt.timezone.utc)
+    report = Report(
+        tool_version=__version__,
+        collected_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        host=hostinfo.collect(opts.root),
+    )
+    klog = logs.read_kernel_log(runner, opts.window, now=now)
+    report.host["kernel_log"] = {"source": klog.source, "note": klog.note, "lines": len(klog.lines)}
+    checks: List[CheckResult] = []
+    up = report.host.get("uptime_s")
+    boot_iso = (now - dt.timedelta(seconds=up)).strftime("%Y-%m-%dT%H:%M:%SZ") if up else None
+    report.host["boot_time"] = boot_iso
+    if opts.gpu:
+        checks.append(_guarded("gpu", lambda: gpu_health.check(
+            runner, klog, keep_process_names=opts.keep_process_names, boot_iso=boot_iso)))
+    if opts.ib:
+        checks.append(_guarded("ib", lambda: ib_health.check(
+            runner, klog, selector=opts.ib_selector, with_peer=opts.peer,
+            with_mlxlink=opts.mlxlink, sysfs_root=opts.sysfs_root)))
+    report.checks = checks
+    report.commands = [c.record() for c in runner.log]
+    report.kernel_log = klog
+    return report

@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "provocative-cli"
+dynamic = ["version"]
+description = "Health checks and support bundles for GPU servers hosted by Provocative."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { file = "LICENSE" }
+# No runtime dependencies on purpose: the tool must run on a bare GPU host
+# (stdlib only), including as a single-file zipapp.
+dependencies = []
+classifiers = [
+  "License :: Other/Proprietary License",
+  "Environment :: Console",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Monitoring",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5"]
+
+[project.scripts]
+provocative = "provocative_cli.cli:main"
+co2 = "provocative_cli.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "provocative_cli.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+provocative_cli = ["guides/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["container: tests of the built container image (need docker and PROVOCATIVE_IMAGE)"]
+
+[tool.ruff]
+target-version = "py38"
+line-length = 110
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["UP006", "UP007", "UP035", "UP045", "SIM108"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/provocative_cli/gpu/xid_catalog.py" = ["E501"]  # generated table
+"tests/*" = ["E501"]  # long fixture strings

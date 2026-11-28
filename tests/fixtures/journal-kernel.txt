@@ -1,0 +1,10 @@
+2026-11-18T09:12:50.101010+0000 gpu-host-01 kernel: NVRM: Xid (PCI:0000:f4:00): 48, pid=31337, name=train.py, An uncorrectable double bit error (DBE) has been detected on GPU in the framebuffer at physAddr 0x14e12fd0e0
+2026-11-18T09:12:50.101100+0000 gpu-host-01 kernel: NVRM: Xid (PCI:0000:f4:00): 171, HBM; Uncorrectable DRAM error in FBPA 4 subpartition 2 physAddr 0x14e12fd0e0
+2026-11-18T09:12:50.101200+0000 gpu-host-01 kernel: NVRM: Xid (PCI:0000:f4:00): 63, Row Remapper: New row (0x00000014e12fd0e0) marked for remapping; reset gpu to activate.
+2026-11-18T09:12:50.101300+0000 gpu-host-01 kernel: NVRM: Xid (PCI:0000:f4:00): 94, pid=31337, name=train.py, Contained: SM (0x1). RST: No; D-RST: No
+2026-11-18T09:12:50.101400+0000 gpu-host-01 kernel: NVRM: Xid (PCI:0000:f4:00): 154, GPU recovery action changed from 0x0 (None) to 0x4 (Drain and Reset)
+2026-11-20T10:00:00.000000+0000 gpu-host-01 kernel: usb 1-1: new high-speed USB device number 3 using xhci_hcd
+2026-11-25T17:58:51.500000+0000 gpu-host-01 kernel: mlx5_core 0000:f5:00.0 ibp245s0: Link down
+2026-11-25T17:58:59.000000+0000 gpu-host-01 kernel: mlx5_core 0000:f5:00.0 ibp245s0: Link up
+2026-11-27T08:43:03.000000+0000 gpu-host-01 kernel: NVRM: Xid (PCI:0000:f4:00): 48, pid=31338, name=train.py, An uncorrectable double bit error (DBE) has been detected on GPU in the framebuffer at physAddr 0x11461460
+2026-11-27T08:43:03.000100+0000 gpu-host-01 kernel: NVRM: Xid (PCI:0000:f4:00): 63, Row Remapper: New row (0x0000000011461460) marked for remapping; reset gpu to activate.

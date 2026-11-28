@@ -1,0 +1,46 @@
+# Changelog
+
+## 0.2.0 — 2026-11-27
+
+* **Container image** (`Dockerfile`): Debian trixie + infiniband-diags, rdma-core 56, mstflint 4.31
+  (`mstlink`), pciutils, dmidecode, ipmitool. Runs with the host mounted read-only at `/host`
+  (`--host-root`, `$PROVOCATIVE_HOST_ROOT`); host tools the image lacks (`nvidia-smi`, MFT,
+  `journalctl`, `dpkg-query`) run through `chroot`. Warns when the host is not mounted.
+* **Capture ledger**: `bundle --plan` (what will be captured, availability, commands),
+  per-item `captured / partial / missing / skipped` with reasons, `CAPTURE_REPORT.txt` +
+  `capture.json` in the bundle, `bundle --review FILE`. A failing item never stops the bundle.
+  More items: packages, in-band SEL, PCIe tree, AER counters, nvidia-smi CSVs, persistenced,
+  DCGM discovery, ibv_devinfo, rdma link, sminfo, `--fabric` (iblinkinfo).
+* **Agents**: every text command ends with a `RESULT:` line; `provocative guide` prints two
+  Hermes-format skills (health check, support bundle) and the CLI reference, also in
+  `.claude/skills/`; `AGENTS.md`; contract tests keep them in step with the code.
+* Fixes found on real hosts: `provocative.pyz` always exited 0 (zipapp drops the return value);
+  `mstlink` fallback when MFT is absent; colour codes stripped from mlxlink/mstlink output;
+  `ib_umad` not loaded is detected and reported once instead of failing per port; GeForce
+  serial `0` is not a serial; in-band SEL uses `sel list` (elist timed out); service status
+  inside the container is explained, and skipped when the unit is not installed.
+* More fixes from real B200 / B300 / HDR hosts: switch-side link-down counts are INFO when the
+  host itself saw none (old reboots); the same small `link_downed` on most rails is boot-time
+  link training (INFO); port speeds are compared only within the same adapter model;
+  back-to-back (switchless) links are identified and the far host adapter's counters read;
+  Xids from before the last reboot are marked, and a satisfied Xid 154 reboot request is INFO;
+  ports physically up but stuck in INIT are reported as "no subnet manager"; container
+  recipes no longer use `--uts host` (nerdctl rejects it).
+* New findings: `GPU-DRIVER-MISMATCH-LOGGED`, `IB-NO-UMAD`, `IB-PORT-NO-SM`.
+* License: proprietary, free to use (LICENSE).
+* CI/CD: `ci.yml`, `release.yml`, `promote.yml` (internal image on every main commit,
+  customer image only by validated, approved promotion) — parked in `ci/` until activated.
+
+## 0.1.0 — 2026-11-27
+
+First release.
+
+* `doctor`, `gpu`, `gpu xid`, `ib`, `ib port`, `ib watch`, `bundle`, `report`; `co2` alias.
+* GPU: nvidia-smi CSV + `-q` parsing (ECC, row remapping incl. bank histogram, recovery action,
+  NVLink fabric state, HGX module id), Xid history mapped to GPU/SXM slot/serial with NVIDIA's
+  Xid-catalog action class, missing-GPU detection against the PCI bus.
+* InfiniBand: sysfs inventory and counters, `mlxlink` optics/BER on the host side, and the
+  switch port at the far end of each link via in-band `smpquery`/`perfquery`/`mlxlink`
+  (works on unmanaged switches), `ib watch` flap recorder.
+* Bundle with manifest (commands, exit codes, sha256), process names and unrelated kernel-log
+  lines removed by default.

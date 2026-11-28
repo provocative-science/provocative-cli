@@ -1,0 +1,88 @@
+name: ci
+
+# Runs on the organisation's self-hosted runner pool while its lease variable
+# (CI_POOL_UP_UNTIL_LIGHT) is set, otherwise on GitHub-hosted runners. Every job only needs
+# docker + python3.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  INTERNAL_IMAGE: ghcr.io/provocative-science/provocative-cli-internal
+
+jobs:
+  unit:
+    name: unit (python ${{ matrix.python }})
+    runs-on: ${{ fromJSON((vars.CI_POOL_FIRST_DISABLE == '' && !(github.run_attempt != '1' && github.triggering_actor == 'github-actions[bot]') && startsWith(vars.CI_POOL_UP_UNTIL_LIGHT, '20') && endsWith(vars.CI_POOL_UP_UNTIL_LIGHT, 'Z') && contains(vars.CI_POOL_UP_UNTIL_LIGHT, '-') && contains(vars.CI_POOL_UP_UNTIL_LIGHT, ':') && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.CI_POOL_UP_UNTIL_LIGHT > github.event.pull_request.updated_at))) && '{"group":"graphene-ci","labels":["graphene-ci-light"]}' || '"ubuntu-latest"') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.8", "3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: lint + tests in python:${{ matrix.python }}-slim
+        run: |
+          docker run --rm -v "$PWD":/src -w /src -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            mirror.gcr.io/library/python:${{ matrix.python }}-slim sh -ec '
+              cp -a /src /work && cd /work
+              python -m pip install -q -e ".[dev]"
+              python -m ruff check src tests tools
+              python -m pytest -q
+              python tools/build_zipapp.py dist/provocative.pyz
+              python dist/provocative.pyz version'
+
+  image:
+    needs: unit
+    runs-on: ${{ fromJSON((vars.CI_POOL_FIRST_DISABLE == '' && !(github.run_attempt != '1' && github.triggering_actor == 'github-actions[bot]') && startsWith(vars.CI_POOL_UP_UNTIL_LIGHT, '20') && endsWith(vars.CI_POOL_UP_UNTIL_LIGHT, 'Z') && contains(vars.CI_POOL_UP_UNTIL_LIGHT, '-') && contains(vars.CI_POOL_UP_UNTIL_LIGHT, ':') && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.CI_POOL_UP_UNTIL_LIGHT > github.event.pull_request.updated_at))) && '{"group":"graphene-ci","labels":["graphene-ci-light"]}' || '"ubuntu-latest"') }}
+    permissions:
+      contents: read
+      packages: write   # push to the INTERNAL package only (see promote.yml for customers)
+    steps:
+      - uses: actions/checkout@v4
+      - name: version
+        id: v
+        run: |
+          v=$(python3 -c 'import re;print(re.search(r"__version__ = \"(.+?)\"", open("src/provocative_cli/__init__.py").read()).group(1))')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v${v}" ]]; then
+            echo "tag $GITHUB_REF_NAME does not match version v$v"; exit 1; fi
+      - name: build
+        run: |
+          docker build --pull -t provocative-cli:ci \
+            --build-arg "VERSION=${{ steps.v.outputs.version }}" --build-arg "REVISION=${GITHUB_SHA::12}" .
+          docker run --rm provocative-cli:ci version
+      - name: container tests (this runner + a simulated GPU/InfiniBand host)
+        run: |
+          python3 -m venv /tmp/t && /tmp/t/bin/pip install -q pytest
+          /tmp/t/bin/pip install -q -e .
+          PROVOCATIVE_IMAGE=provocative-cli:ci /tmp/t/bin/pytest -m container tests/container -v
+      - name: single-file build artifact
+        run: |
+          python3 tools/build_zipapp.py dist/provocative.pyz
+          (cd dist && sha256sum provocative.pyz > provocative.pyz.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provocative-pyz
+          path: dist/provocative.pyz*
+      - name: push internal image (main and tags only)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tags=("$INTERNAL_IMAGE:sha-${GITHUB_SHA::12}")
+          [[ "$GITHUB_REF" == refs/heads/main ]] && tags+=("$INTERNAL_IMAGE:main")
+          [[ "$GITHUB_REF" == refs/tags/v* ]] && tags+=("$INTERNAL_IMAGE:$GITHUB_REF_NAME")
+          for t in "${tags[@]}"; do docker tag provocative-cli:ci "$t"; docker push "$t"; done
+          docker inspect --format '{{index .RepoDigests 0}}' "${tags[0]}" | tee -a "$GITHUB_STEP_SUMMARY"

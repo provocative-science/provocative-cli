@@ -1,0 +1,50 @@
+
+Operational Info
+----------------
+State                              : Active
+Physical state                     : LinkUp
+Speed                              : IB-NDR
+Width                              : 4x
+FEC                                : Ethernet_Consortium_LL_50G_RS_FEC_PLR -(272,257+1)
+Loopback Mode                      : No Loopback
+Auto Negotiation                   : ON
+
+Supported Info
+--------------
+Enabled Link Speed                 : 0x00000080 (NDR)
+Supported Cable Speed              : 0x00000080 (NDR)
+
+Troubleshooting Info
+--------------------
+Status Opcode                      : 0
+Group Opcode                       : N/A
+Recommendation                     : No issue was observed
+
+Tool Information
+----------------
+Firmware Version                   : 28.47.2682
+amBER Version                      : 7.1
+MFT Version                        : 4.36.0-147
+
+Module Info
+-----------
+Temperature [C]                    : 51 [-10..80]
+Voltage [mV]                       : 3298 [3100..3500]
+Bias Current [mA]                  : 8.268,8.262,8.288,8.282 [5.5..11]
+Rx Power Current [dBm]             : 1.956,1.973,2.057,1.951 [-5.003..5]
+Tx Power Current [dBm]             : 1.694,1.691,1.265,1.348 [-3.468..5]
+Identifier                         : OSFP
+Vendor Part Number                 : XCVR-EXAMPLE-VR4
+Vendor Serial Number               : TEST000001
+
+Physical Counters and BER Info
+------------------------------
+Time Since Last Clear [Min]        : 1440.0
+Symbol Errors                      : 0
+Symbol BER                         : 15E-255
+Effective Physical Errors          : 0
+Effective Physical BER             : 15E-255
+Raw Physical Errors Per Lane       : 1180,1202,1157,1066
+Raw Physical BER                   : 5E-9
+Link Down Counter                  : 0
+Link Error Recovery Counter        : 0
