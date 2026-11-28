@@ -300,3 +300,20 @@ def test_bundle_keeps_only_thermal_and_mce_interrupt_rows() -> None:
     out = filter_interrupts(text)
     assert out.splitlines()[0].split() == ["CPU0", "CPU1"]
     assert [ln.split(":")[0].strip() for ln in out.splitlines()[1:]] == ["THR", "MCE", "MCP"]
+
+
+def test_no_probe_low_load_socket_is_not_clamped(tmp_path, monkeypatch) -> None:
+    """Without the probe, a lightly loaded socket at the governor's lowest step (1500 MHz measured)
+    is normal, even next to a busy socket at 3700 MHz. Found on a real host with v0.3.0."""
+    root = make_cpu_tree(tmp_path, cur={0: 3700077, 5: 1499812})
+    res = health.check(sysfs_root=str(root), proc_root=str(root), probe_load=False, hsmp_reader=no_hsmp)
+    assert "CPU-SOCKET-CLOCK-CLAMPED" not in codes(res)
+
+
+def test_no_probe_still_catches_a_socket_far_below_the_floor(tmp_path, monkeypatch) -> None:
+    root = make_cpu_tree(tmp_path, cur={0: 608213, 5: 4442390})
+    res = health.check(sysfs_root=str(root), proc_root=str(root), probe_load=False, hsmp_reader=no_hsmp)
+    clamp = [f for f in res.findings if f.code == "CPU-SOCKET-CLOCK-CLAMPED"]
+    assert len(clamp) == 1 and clamp[0].evidence["socket"] == 0
+    assert "(its busiest CPUs, no probe)" in clamp[0].summary
+    assert "under half" not in clamp[0].summary  # that comparison needs the probe

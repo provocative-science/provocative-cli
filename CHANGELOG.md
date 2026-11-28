@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 — 2026-11-28
+
+* `cpu`: without the busy-loop probe (`cpu --no-probe`, `doctor --no-cpu-probe`, or a socket the
+  probe could not reach) a lightly loaded socket at the governor's lowest step was reported as
+  `CPU-SOCKET-CLOCK-CLAMPED` next to a busy socket. Samples from CPUs that merely happened to be
+  running now count only when far below the lowest clock the OS can request (75%); the
+  "under half of the fastest socket" comparison uses probe measurements only.
+
 ## 0.3.0 — 2026-11-28
 
 * **`provocative cpu`** and a `cpu` check in `doctor`: per socket, the measured clock of one busy

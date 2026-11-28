@@ -348,18 +348,29 @@ def clock(s: Socket) -> Optional[int]:
     return s.probe_mhz if s.probe_mhz is not None else s.busy_max_mhz
 
 
+# A passive sample comes from whatever CPU happened to be running: under a lightly loaded governor
+# (schedutil) it can sit at the lowest P-state, the OS floor, quite legitimately. Only a value far
+# below that floor says the hardware is holding the CPU down; the probe (a CPU kept 100% busy) is
+# needed for the "slower than the other sockets" comparison.
+PASSIVE_FLOOR_FRACTION = 0.75
+PROBE_FLOOR_FRACTION = 0.9
+
+
 def judge(sockets: Dict[int, Socket], hs: hsmp_mod.HsmpRead, probe_load: bool) -> List[Finding]:
     findings: List[Finding] = []
     clocks = {p: clock(s) for p, s in sockets.items()}
-    best = max((c for c in clocks.values() if c is not None), default=None)
+    probes = [s.probe_mhz for s in sockets.values() if s.probe_mhz is not None]
+    best = max(probes, default=None)
     hs_by = {h.socket: h for h in hs.sockets}
     for pkg, s in sockets.items():
         c = clocks[pkg]
+        probed = s.probe_mhz is not None
         floor = _mhz(s.hw_min_khz)
         reasons = []
-        if c is not None and floor and c < 0.9 * floor:
+        fraction = PROBE_FLOOR_FRACTION if probed else PASSIVE_FLOOR_FRACTION
+        if c is not None and floor and c < fraction * floor:
             reasons.append(f"below the lowest clock the OS can request ({floor} MHz)")
-        if c is not None and best and len(sockets) > 1 and c < 0.5 * best:
+        if probed and c is not None and best and len(probes) > 1 and c < 0.5 * best:
             reasons.append(f"under half of the fastest socket ({best} MHz)")
         h = hs_by.get(pkg)
         srcs = list(h.values.get("freq_limit_sources") or []) if h else []
@@ -408,7 +419,8 @@ def judge(sockets: Dict[int, Socket], hs: hsmp_mod.HsmpRead, probe_load: bool) -
                     Severity.CRIT,
                     "CPU-SOCKET-CLOCK-CLAMPED",
                     COMPONENT,
-                    f"socket {pkg} (CPUs {cpulist(s.cpus)}) runs at {c} MHz under load: "
+                    f"socket {pkg} (CPUs {cpulist(s.cpus)}) runs at {c} MHz "
+                    + ("under load: " if probed else "(its busiest CPUs, no probe): ")
                     + " and ".join(reasons)
                     + src_txt,
                     action,
