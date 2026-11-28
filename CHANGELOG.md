@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-11-28
+
+* First release built by CI: the container image is published (internal image per commit; the
+  customer image `ghcr.io/provocative-science/provocative-cli` by approved promotion).
+* Docs: single-file download first; container image status. No code changes from 0.2.0.
+
 ## 0.2.0 — 2026-11-27
 
 * **Container image** (`Dockerfile`): Debian trixie + infiniband-diags, rdma-core 56, mstflint 4.31
