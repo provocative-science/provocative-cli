@@ -86,11 +86,12 @@ image includes the open-source ones. A missing tool only means that item is mark
 | `provocative ib` | Every InfiniBand port: state, speed, counters, optics, and the switch port at the far end. |
 | `provocative ib port <id>` | One port in depth; `<id>` = CA (`mlx5_7`), netdev (`ibp245s0`), PCI address or port GUID. |
 | `provocative ib watch [<id>]` | One timestamped line per link change: leave it running to catch intermittent flaps. |
+| `provocative cpu` | Per CPU socket: the clock one busy CPU really runs at, the OS frequency policy, temperature and, on AMD with the `amd_hsmp` driver loaded, the CPU's own limit and its source (PROCHOT, VRHOT, power limit, an agent's cap). Runs a ~1 s busy loop on one CPU per socket (`--no-probe` to skip). |
 | `provocative bundle --plan` | Shows what a bundle will capture on this host, and what is unavailable, before collecting. |
 | `provocative bundle` | Collects everything into `provocative-bundle-<host>-<time>.tar.gz` and prints the capture report. |
 | `provocative bundle --review FILE` | Shows a bundle's capture report and file list again, without unpacking it. |
 | `provocative report` | A short summary to paste into Slack or email; `--bundle FILE` adds the file's checksum. |
-| `provocative guide` | Step-by-step guides for scripts and AI agents (`health`, `bundle`, `cli`). |
+| `provocative guide` | Step-by-step guides for scripts and AI agents (`health`, `bundle`, `cpu`, `cli`). |
 
 Common options: `--json`, `--since 24h|7d|2w` (kernel-log window, default 7d), `--no-color`,
 `--keep-process-names`, `--host-root DIR` (set automatically in the container).

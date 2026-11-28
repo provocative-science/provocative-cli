@@ -40,6 +40,7 @@ The LAST line of every command (text mode) is one line you can parse:
 | KIND | Printed by | Keys |
 |---|---|---|
 | OK, INFO, WARN, CRIT | `doctor`, `gpu`, `ib`, `ib port` | `exit` `crit` `warn` `info` `next` |
+| OK, INFO, WARN, CRIT | `cpu` | `exit` `crit` `warn` `info` `sockets` `clamped` `hsmp` `limit_sources` `next` |
 | XID | `gpu xid` | `exit` `events` `source` |
 | WATCH | `ib watch` | `exit` `changes` |
 | PLAN | `bundle --plan` | `exit` `items` `gpu` `ib_ports` `next` |
@@ -62,3 +63,5 @@ about it: `provocative guide health --reference` (table 1). In JSON each finding
 
 provocative-cli only reads. It never resets GPUs, reboots, loads kernel modules, clears
 counters or uploads anything. Do not do those things yourself either unless a human told you to.
+`cpu` and `doctor` run a busy loop on ONE CPU per socket for about a second to measure its
+clock (`cpu --no-probe` / `doctor --no-cpu-probe` skip it). That is the only load it adds.

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional
 
 from . import __version__, hostinfo, logs
+from .cpu import health as cpu_health
 from .gpu import health as gpu_health
 from .ib import health as ib_health
 from .model import CheckResult, Report, Status
@@ -19,6 +20,8 @@ class Options:
     window: dt.timedelta = dt.timedelta(days=7)
     gpu: bool = True
     ib: bool = True
+    cpu: bool = True
+    cpu_probe: bool = True
     ib_selector: Optional[str] = None
     peer: bool = True
     mlxlink: bool = True
@@ -55,6 +58,9 @@ def run(runner: Runner, opts: Options, now: Optional[dt.datetime] = None) -> Rep
         checks.append(_guarded("ib", lambda: ib_health.check(
             runner, klog, selector=opts.ib_selector, with_peer=opts.peer,
             with_mlxlink=opts.mlxlink, sysfs_root=opts.sysfs_root)))
+    if opts.cpu:
+        checks.append(_guarded("cpu", lambda: cpu_health.check(sysfs_root=opts.sysfs_root,
+                                                               probe_load=opts.cpu_probe)))
     report.checks = checks
     report.commands = [c.record() for c in runner.log]
     report.kernel_log = klog

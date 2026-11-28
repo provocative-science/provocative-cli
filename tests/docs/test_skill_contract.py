@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 GUIDES = ROOT / "src" / "provocative_cli" / "guides"
 SKILLS = ROOT / ".claude" / "skills"
 SRC = "\n".join(p.read_text() for p in (ROOT / "src" / "provocative_cli").rglob("*.py"))
-SKILL_FILES = {"provocative-health-check": "health-check.md", "provocative-support-bundle": "support-bundle.md"}
+SKILL_FILES = {"provocative-health-check": "health-check.md", "provocative-support-bundle": "support-bundle.md",
+               "provocative-cpu-clock": "cpu-clock.md"}
 ALL_GUIDES = sorted(GUIDES.glob("*.md"))
 SECTIONS = ["When to Use", "Prerequisites", "How to Run", "Procedure", "Pitfalls", "Verification"]
 
@@ -98,7 +99,7 @@ def test_documented_commands_exist_at_all():
 
 def emitted_codes() -> set:
     """Every finding code the tool can emit: literals plus the generated IB families."""
-    codes = set(re.findall(r'"((?:GPU|IB)-[A-Z0-9]+(?:-[A-Z0-9]+)*)"', SRC))
+    codes = set(re.findall(r'"((?:GPU|IB|CPU)-[A-Z0-9]+(?:-[A-Z0-9]+)*)"', SRC))
     for suffix in re.findall(r'f"\{tag\}-([A-Z-]+)"', SRC):
         codes |= {f"IB-HOST-{suffix}", f"IB-PEER-{suffix}"}
     for counter in re.findall(r'\("([A-Za-z]+Counter|[A-Za-z]+Errors)", Severity\.', SRC):
@@ -109,7 +110,7 @@ def emitted_codes() -> set:
 @pytest.mark.parametrize("guide", ALL_GUIDES, ids=lambda p: p.name)
 def test_finding_codes_exist(guide):
     known = emitted_codes()
-    for code in re.findall(r"`((?:GPU|IB)-[A-Z0-9-]+)`", guide.read_text()):
+    for code in re.findall(r"`((?:GPU|IB|CPU)-[A-Z0-9-]+)`", guide.read_text()):
         if code.endswith("-"):
             continue
         assert code in known, f"{guide.name} mentions {code}, which the code never emits"
@@ -149,6 +150,11 @@ QUOTED = [
     ("support-bundle.md", "RESULT: BUNDLE"),
     ("support-bundle.md", "RESULT: REVIEW exit=0"),
     ("support-bundle.md", "RESULT: PLAN exit=0 items="),
+    ("cpu-clock-reference.md", "not present: the amd_hsmp kernel driver is not loaded"),
+    ("cpu-clock-reference.md", "HSMP protocol version unreadable"),
+    ("cpu-clock-reference.md", "not supported by this CPU/driver (EINVAL)"),
+    ("cpu-clock-reference.md", "no CPU of this socket is usable here"),
+    ("cpu-clock.md", "a human loads amd_hsmp (sudo modprobe amd_hsmp), then: sudo provocative cpu"),
 ]
 
 
@@ -173,7 +179,7 @@ def test_guide_command_prints_every_guide(capsys):
 def test_every_warn_or_crit_code_has_a_row_in_table_1():
     """A small model looks the code up in table 1; a missing row leaves it guessing."""
     table = (GUIDES / "health-check-reference.md").read_text().split("## Table 2")[0]
-    literal = set(re.findall(r'Severity\.(?:WARN|CRIT), "((?:GPU|IB)-[A-Z0-9-]+)"', SRC))
+    literal = set(re.findall(r'Severity\.(?:WARN|CRIT), "((?:GPU|IB|CPU)-[A-Z0-9-]+)"', SRC))
     generated = {c for c in emitted_codes() if c.startswith(("IB-HOST-", "IB-PEER-"))}
     info_only = {f"IB-{s}-RX-LANE-SPREAD" for s in ("HOST", "PEER")} | {
         "IB-PEER-SYMBOL-ERROR-COUNTER", "IB-PEER-PORT-RCV-ERRORS", "IB-PEER-LOCAL-LINK-INTEGRITY-ERRORS",
@@ -181,3 +187,19 @@ def test_every_warn_or_crit_code_has_a_row_in_table_1():
     assert len(literal) >= 10 and len(generated) >= 12  # not vacuous
     missing = sorted(c for c in literal | (generated - info_only) if f"`{c}`" not in table)
     assert not missing, f"health-check-reference.md table 1 lacks: {missing}"
+
+
+def test_cpu_limit_source_table_matches_hsmp_names():
+    """Table 2 must name every source the code can print, and nothing else."""
+    from provocative_cli.cpu import hsmp
+
+    table = (GUIDES / "cpu-clock-reference.md").read_text().split("## Table 2")[1].split("## Table 3")[0]
+    listed = set(re.findall(r"^\| `([^`]+)` \|", table, re.M)) - {"bit N"}
+    assert listed == set(hsmp.FREQ_LIMIT_SOURCES)
+
+
+def test_cpu_codes_have_rows_in_both_tables():
+    codes = {c for c in emitted_codes() if c.startswith("CPU-")}
+    assert len(codes) >= 6
+    cpu_ref = (GUIDES / "cpu-clock-reference.md").read_text().split("## Table 2")[0]
+    assert all(f"`{c}`" in cpu_ref for c in codes), sorted(c for c in codes if f"`{c}`" not in cpu_ref)

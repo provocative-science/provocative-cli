@@ -83,6 +83,15 @@ def _parser() -> argparse.ArgumentParser:
     d.add_argument("--skip-ib", action="store_true")
     d.add_argument("--no-peer", action="store_true", help="do not query the switch port at the far end")
     d.add_argument("--no-mlxlink", action="store_true", help="do not run mlxlink (optics/BER)")
+    d.add_argument("--skip-cpu", action="store_true")
+    d.add_argument("--no-cpu-probe", action="store_true",
+                   help="do not run the ~1 s busy loop per CPU socket that measures its clock")
+
+    c = sub.add_parser("cpu", parents=[common],
+                       help="per-socket CPU clock, OS policy, temperature and "
+                            "(AMD) the CPU's own limit source")
+    c.add_argument("--no-probe", action="store_true",
+                   help="do not run the ~1 s busy loop per socket (then only CPUs already busy are measured)")
 
     g = sub.add_parser("gpu", parents=[common], help="GPU state, memory errors and Xid history")
     gsub = g.add_subparsers(dest="gpu_command", metavar="SUBCOMMAND")
@@ -140,6 +149,7 @@ GUIDES = {
     "bundle": ("support-bundle.md", "support-bundle-reference.md",
                "make, check and hand over a support bundle"),
     "cli": ("cli.md", None, "how to invoke provocative, exit codes, the RESULT line"),
+    "cpu": ("cpu-clock.md", "cpu-clock-reference.md", "a CPU socket running slow: measure it and find why"),
 }
 
 
@@ -217,12 +227,13 @@ def _only(report: Report, name: str) -> Report:
 
 def cmd_doctor(args: argparse.Namespace, runner: Runner) -> int:
     rep = doctor.run(runner, _opts(args, gpu=not args.skip_gpu, ib=not args.skip_ib,
-                                   peer=not args.no_peer, mlxlink=not args.no_mlxlink))
+                                   peer=not args.no_peer, mlxlink=not args.no_mlxlink,
+                                   cpu=not args.skip_cpu, cpu_probe=not args.no_cpu_probe))
     return _emit(rep, args)
 
 
 def cmd_gpu(args: argparse.Namespace, runner: Runner) -> int:
-    rep = doctor.run(runner, _opts(args, ib=False))
+    rep = doctor.run(runner, _opts(args, ib=False, cpu=False))
     gpu = rep.check("gpu")
     if getattr(args, "gpu_command", None) == "xid":
         events = (gpu.data.get("xid_events") if gpu else None) or []
@@ -245,6 +256,40 @@ def cmd_gpu(args: argparse.Namespace, runner: Runner) -> int:
     return _emit(_only(rep, "gpu"), args)
 
 
+def cmd_cpu(args: argparse.Namespace, runner: Runner) -> int:
+    rep = doctor.run(runner, _opts(args, gpu=False, ib=False, cpu_probe=not args.no_probe))
+    rep = _only(rep, "cpu")
+    rc = exit_code_for(rep.checks)
+    if args.json:
+        render.dump_json(rep.to_dict())
+        return rc
+    render.report_text(rep, sys.stdout, color=render.use_color(sys.stdout, args.no_color))
+    print(cpu_result(rep, rc))
+    return rc
+
+
+def cpu_result(report: Report, rc: int) -> str:
+    cpu = report.check("cpu")
+    data = cpu.data if cpu else {}
+    hs = data.get("hsmp") or {}
+    clamped = [str(f.evidence.get("socket")) for f in report.findings if f.code == "CPU-SOCKET-CLOCK-CLAMPED"]
+    sources = ";".join(
+        f"{h['socket']}:{','.join(h.get('freq_limit_sources') or []) or 'none'}"
+        for h in hs.get("sockets", []) if "freq_limit_mhz" in h) or None
+    sev = {"CRIT": 0, "WARN": 0, "INFO": 0}
+    for f in report.findings:
+        if f.severity.name in sev:
+            sev[f.severity.name] += 1
+    nxt = None
+    if clamped and not hs.get("available"):
+        nxt = "a human loads amd_hsmp (sudo modprobe amd_hsmp), then: sudo provocative cpu"
+    elif clamped:
+        nxt = "sudo provocative bundle"
+    return result_line(report.worst.name, exit=rc, crit=sev["CRIT"], warn=sev["WARN"], info=sev["INFO"],
+                       sockets=len(data.get("sockets") or []), clamped=",".join(clamped) or "none",
+                       hsmp="yes" if hs.get("available") else "no", limit_sources=sources, next=nxt)
+
+
 def cmd_ib(args: argparse.Namespace, runner: Runner) -> int:
     sub = getattr(args, "ib_command", None) or "status"
     if sub == "watch":
@@ -262,7 +307,7 @@ def cmd_ib(args: argparse.Namespace, runner: Runner) -> int:
             print(result_line("WATCH", exit=rc, changes=len(events)))
         return rc
     selector = args.selector if sub == "port" else None
-    rep = doctor.run(runner, _opts(args, gpu=False, ib_selector=selector,
+    rep = doctor.run(runner, _opts(args, gpu=False, cpu=False, ib_selector=selector,
                                    peer=not getattr(args, "no_peer", False),
                                    mlxlink=not getattr(args, "no_mlxlink", False)))
     ib = rep.check("ib")
@@ -381,6 +426,7 @@ def main(argv: Optional[List[str]] = None, runner: Optional[Runner] = None) -> i
         "doctor": cmd_doctor,
         "gpu": cmd_gpu,
         "ib": cmd_ib,
+        "cpu": cmd_cpu,
         "bundle": cmd_bundle,
         "report": cmd_report,
         "guide": cmd_guide,
@@ -390,7 +436,8 @@ def main(argv: Optional[List[str]] = None, runner: Optional[Runner] = None) -> i
         return EXIT_OK
     if args.command is None:
         args.command = "doctor"
-        for k, v in (("skip_gpu", False), ("skip_ib", False), ("no_peer", False), ("no_mlxlink", False)):
+        for k, v in (("skip_gpu", False), ("skip_ib", False), ("no_peer", False), ("no_mlxlink", False),
+                     ("skip_cpu", False), ("no_cpu_probe", False)):
             setattr(args, k, v)
     try:
         return handlers[args.command](args, runner)

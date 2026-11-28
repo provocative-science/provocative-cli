@@ -114,6 +114,12 @@ def ib_table(check: CheckResult) -> List[str]:
     return table(rows, ["PORT", "PORT GUID", "STATE", "RATE", "DOWNED", "SWITCH PORT (far end)"])
 
 
+def cpu_table(check: CheckResult) -> List[str]:
+    from .cpu.health import TABLE_HEADER, table_rows
+
+    return table(table_rows(check), TABLE_HEADER)
+
+
 def report_text(report: Report, stream: Optional[IO[str]] = None, color: bool = False,
                 show_tables: bool = True) -> None:
     stream = stream or sys.stdout
@@ -129,7 +135,8 @@ def report_text(report: Report, stream: Optional[IO[str]] = None, color: bool = 
     for c in report.checks:
         w(f"\n[{c.name}] {c.status.value}" + (f" - {c.note}" if c.note else "") + "\n")
         if show_tables and c.status == Status.RAN:
-            for line in (gpu_table(c) if c.name == "gpu" else ib_table(c) if c.name == "ib" else []):
+            for line in (gpu_table(c) if c.name == "gpu" else ib_table(c) if c.name == "ib"
+                         else cpu_table(c) if c.name == "cpu" else []):
                 w(line + "\n")
         lines = findings_text(sorted(c.findings, key=lambda f: -int(f.severity)), color)
         if lines:

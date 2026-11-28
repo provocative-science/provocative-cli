@@ -17,6 +17,8 @@ MAP = {
     "health-check-reference.md": "provocative-health-check/REFERENCE.md",
     "support-bundle.md": "provocative-support-bundle/SKILL.md",
     "support-bundle-reference.md": "provocative-support-bundle/REFERENCE.md",
+    "cpu-clock.md": "provocative-cpu-clock/SKILL.md",
+    "cpu-clock-reference.md": "provocative-cpu-clock/REFERENCE.md",
     "cli.md": "_shared/reference/cli.md",
 }
 

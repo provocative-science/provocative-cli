@@ -33,7 +33,7 @@ def test_doctor_json_before_and_after_subcommand(capsys, base):
     assert rc1 == rc2 == EXIT_CRIT  # GPU recovery action pending is critical
     d1, d2 = json.loads(out1), json.loads(out2)
     assert d1["schema"] == "provocative.report/1"
-    assert {c["name"] for c in d1["checks"]} == {"gpu", "ib"}
+    assert {c["name"] for c in d1["checks"]} == {"gpu", "ib", "cpu"}  # cpu: SKIPPED, no CPU tree in sysroot
     assert d1["worst"] == d2["worst"] == "CRIT"
     assert "raw_q" not in out1 and "secret-customer-model" not in out1
     codes = {f["code"] for f in d1["findings"]}

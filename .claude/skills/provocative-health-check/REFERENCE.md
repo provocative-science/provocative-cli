@@ -18,6 +18,8 @@ Agent action: what you do now. Human only: never do it yourself; tell a human.
 | `GPU-ECC-DISABLED` | WARN | Report | Re-enable ECC and reset |
 | `GPU-FABRIC-NOT-READY` | WARN | Make a bundle | Restart Fabric Manager |
 | `GPU-XID-<n>` | CRIT/WARN/INFO | Run `sudo provocative gpu xid`; report times | Act on NVIDIA's action class |
+| `CPU-SOCKET-CLOCK-CLAMPED`, `CPU-PROCHOT-ACTIVE`, `CPU-FREQ-LIMIT-SOURCE` | CRIT/WARN | Follow skill `provocative-cpu-clock` (`sudo provocative cpu`) | Load `amd_hsmp`; any restart |
+| `CPU-POLICY-DIFFERS` | WARN | Report both sockets' governor and max | Find the tool that set it |
 | `IB-PORT-DOWN` | CRIT | Make a bundle; report the port GUID | Cable / transceiver / switch work |
 | `IB-PORT-NO-SM` | CRIT | Report; make a bundle | Start or fix the fabric's subnet manager |
 | `IB-PORT-DEGRADED` | WARN | `ib port <port>`; make a bundle | Cable / transceiver work |

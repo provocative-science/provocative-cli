@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+* **`provocative cpu`** and a `cpu` check in `doctor`: per socket, the measured clock of one busy
+  CPU (a ~1 s busy loop per socket; `cpu --no-probe`, `doctor --no-cpu-probe`), the cpufreq policy,
+  temperature, and on AMD with `amd_hsmp` loaded the CPU's own frequency limit and its source
+  (PROCHOT, VRHOT, PPT/TDC, APML/HSMP agent, ...), read over `/dev/hsmp` opened read-only (the
+  kernel refuses every SET message on such a file). New findings `CPU-SOCKET-CLOCK-CLAMPED`,
+  `CPU-PROCHOT-ACTIVE`, `CPU-FREQ-LIMIT-SOURCE`, `CPU-POLICY-DIFFERS` and INFO codes; guide
+  `provocative guide cpu` (skill `provocative-cpu-clock`). `doctor --skip-cpu` leaves it out.
+
 ## 0.2.1 — 2026-11-28
 
 * First release built by CI: the container image is published (internal image per commit; the

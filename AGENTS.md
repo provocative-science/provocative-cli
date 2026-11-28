@@ -7,6 +7,7 @@ provocative-cli is built to be driven by scripts and agents, including small mod
 
        provocative guide health   --reference   # check GPU / InfiniBand health
        provocative guide bundle   --reference   # make, check and hand over a support bundle
+       provocative guide cpu      --reference   # a CPU socket running slow: measure it, find why
        provocative guide cli                    # how to invoke it, exit codes, the RESULT line
 
 2. Every command's last line is `RESULT: <KIND> key=value ...` (see `provocative guide cli`).
