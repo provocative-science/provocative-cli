@@ -50,9 +50,17 @@ def check(
     for port in ib_ports:
         if port.state == "ACTIVE" and port.rate:
             rates_by_model[model(port)][port.rate] += 1
-    # Every rail with the same small link_downed count: link training at boot, not flapping.
-    downs = collections.Counter(port.counters.get("link_downed") for port in ib_ports)
-    boot_like = {n for n, k in downs.items() if n and n <= 2 and k >= 3 and k >= 0.75 * len(ib_ports)}
+    # The same small link_downed count on (nearly) every port of one adapter model: a reboot of
+    # this host or of whatever is at the far end, or link training at boot. Not flapping.
+    boot_like: set = set()
+    by_model: Dict[tuple, List[sysfs.IbPort]] = collections.defaultdict(list)
+    for port in ib_ports:
+        by_model[model(port)].append(port)
+    for group in by_model.values():
+        downs = collections.Counter(port.counters.get("link_downed") for port in group)
+        for n, k in downs.items():
+            if n and n <= 2 and k >= 3 and k >= 0.75 * len(group):
+                boot_like |= {port.name for port in group if port.counters.get("link_downed") == n}
 
     for p in ib_ports:
         who = p.name
@@ -84,7 +92,7 @@ def check(
                 "A lane or speed downgrade usually means a marginal cable or transceiver.",
                 dict(ev, rate=p.rate, expected=common_rate)))
 
-        findings.extend(_counter_findings(p, who, ev, boot_like=boot_like))
+        findings.extend(_counter_findings(p, who, ev, boot_like=p.name in boot_like))
         if with_mlxlink and p.pci:
             tool = parse.link_tool(runner)
             if tool:
@@ -94,7 +102,13 @@ def check(
                 if res.stdout.strip():
                     ml = parse.parse_mlxlink(res.stdout)
                     entry["mlxlink"] = ml.to_dict()
-                    findings.extend(_optics_findings(ml, who, "host", ev))
+                    host_optics = _optics_findings(ml, who, "host", ev)
+                    for f in host_optics:  # the PHY view of the same boot-time downs
+                        if (f.code == "IB-HOST-LINK-DOWN-COUNTER" and p.name in boot_like
+                                and (f.evidence.get("link_down_counter") or 0) <= 2):
+                            f.severity = Severity.INFO
+                            f.summary += " (same as the other rails of this adapter type: not flapping)"
+                    findings.extend(host_optics)
                 if not res.ok:
                     entry["mlxlink_error"] = res.describe_failure()
             else:
@@ -138,7 +152,7 @@ def umad_available(sysfs_root: str = "/sys") -> bool:
 
 
 def _counter_findings(p: sysfs.IbPort, who: str, ev: Dict[str, Any],
-                      boot_like: Optional[set] = None) -> List[Finding]:
+                      boot_like: bool = False) -> List[Finding]:
     out: List[Finding] = []
     c = p.counters
     for key, code, what in (
@@ -148,11 +162,12 @@ def _counter_findings(p: sysfs.IbPort, who: str, ev: Dict[str, Any],
         n = c.get(key)
         if n:
             sat = " (counter saturates at 255; the real number may be higher)" if n >= 255 else ""
-            if key == "link_downed" and boot_like and n in boot_like:
+            if key == "link_downed" and boot_like:
                 out.append(Finding(
                     Severity.INFO, code, who,
-                    f"{who}: link went down {n} time(s), like most other rails: usually link training "
-                    "at boot or driver load, not flapping", "", dict(ev, counter=key, value=n)))
+                    f"{who}: link went down {n} time(s), the same as the other rails of this adapter "
+                    "type: usually a reboot of this host or of the far end, not flapping", "",
+                    dict(ev, counter=key, value=n)))
                 continue
             out.append(Finding(
                 Severity.WARN, code, who,

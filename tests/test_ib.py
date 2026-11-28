@@ -255,3 +255,18 @@ def test_init_with_physical_link_up_means_no_subnet_manager(tmp_path):
     f = {x.code: x for x in res.findings}
     assert f["IB-PORT-NO-SM"].severity == Severity.CRIT and "subnet manager" in f["IB-PORT-NO-SM"].summary
     assert "IB-PORT-DOWN" not in f
+
+
+def test_boot_noise_is_judged_per_adapter_model(tmp_path):
+    root = tmp_path / "sys"
+    for i in range(8):  # GPU rails: all went down twice (the far-end host rebooted)
+        make_port(root, f"mlx5_{i}", f"0000:1{i}:00.0", f"ibp{i}", f"0x0002c90300a0000{i}",
+                  counters={"link_downed": 2})
+    for i in range(8, 12):  # a different adapter model, untouched
+        make_port(root, f"mlx5_{i}", f"0000:2{i - 8}:00.0", f"ibq{i}", f"0x0002c90300a000{i:02x}",
+                  rate="100 Gb/sec (2X HDR)")
+        (root / f"class/infiniband/mlx5_{i}/board_id").write_text("MT_0000001121\n")
+    res = health.check(FakeRunner(), None, with_peer=False, with_mlxlink=False, sysfs_root=str(root))
+    downed = [f for f in res.findings if f.code == "IB-LINK-DOWNED"]
+    assert len(downed) == 8 and all(f.severity == Severity.INFO for f in downed)
+    assert "far end" in downed[0].summary
