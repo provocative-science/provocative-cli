@@ -7,8 +7,8 @@ Every skill links here instead of repeating it. Commands are the same whichever 
 | Situation | Prefix to use in place of `provocative` |
 |---|---|
 | Installed (pipx/pip): `command -v provocative` prints a path | `sudo provocative` (pipx install: `sudo ~/.local/bin/provocative`) |
-| Only the file `provocative.pyz` | `sudo python3 provocative.pyz` |
-| Docker | `sudo docker run --rm --privileged --network host -v /:/host:ro -v "$HOME":/out ghcr.io/provocative-science/provocative-cli:latest` |
+| Only the file `provocative.pyz` (download: `curl -LO https://github.com/provocative-science/provocative-cli/releases/latest/download/provocative.pyz`) | `sudo python3 provocative.pyz` |
+| Docker (once the image is published; until then use the single file) | `sudo docker run --rm --privileged --network host -v /:/host:ro -v "$HOME":/out ghcr.io/provocative-science/provocative-cli:latest` |
 | Podman | the Docker line with `podman` instead of `docker` |
 | containerd / nerdctl (Kubernetes nodes) | the Docker line with `nerdctl` instead of `docker` |
 

@@ -39,7 +39,15 @@ as `provocative` and as the short alias `co2`.
 
 Pick one. All three run the same code.
 
-**Container (nothing to install on the host).** Docker, Podman or containerd's `nerdctl`:
+**Single file (quickest).** Python 3.8 or newer, nothing else:
+
+```bash
+curl -LO https://github.com/provocative-science/provocative-cli/releases/latest/download/provocative.pyz
+sudo python3 provocative.pyz doctor
+```
+
+**Container (nothing to install on the host; image published from a coming release).** Docker,
+Podman or containerd's `nerdctl`:
 
 ```bash
 sudo docker run --rm --privileged --network host \
@@ -61,9 +69,6 @@ nerdctl, replace `docker` in the line above.
 pipx install git+https://github.com/provocative-science/provocative-cli
 sudo ~/.local/bin/provocative doctor
 ```
-
-**Single file**: download `provocative.pyz` from the latest release and run
-`sudo python3 provocative.pyz doctor`.
 
 Optional host tools it uses when present: the NVIDIA driver (`nvidia-smi`), `infiniband-diags`,
 NVIDIA MFT (`mlxlink`) or `mstflint` (`mstlink`), DCGM (`dcgmi`), `ipmitool`. The container
