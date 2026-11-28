@@ -398,10 +398,10 @@ def judge(sockets: Dict[int, Socket], hs: hsmp_mod.HsmpRead, probe_load: bool) -
                 )
             else:
                 action = (
-                    "To see WHY (PROCHOT, VRHOT, power limit, an agent's cap): as root, load AMD's HSMP "
-                    "driver (`modprobe amd_hsmp`; it changes no setting) and run `sudo provocative cpu` "
-                    "again. Send the output to Provocative support. Do not reboot first: a restart may "
-                    "clear the evidence."
+                    "To see WHY (PROCHOT, VRHOT, power limit, an agent's cap) a human must decide to load "
+                    "AMD's HSMP driver (`sudo modprobe amd_hsmp`; it changes no setting); then run "
+                    "`sudo provocative cpu` again and send the output to Provocative support. Do not "
+                    "reboot first: a restart may clear the evidence."
                 )
             findings.append(
                 Finding(

@@ -41,17 +41,21 @@ that the clock can be measured; nothing else is loaded and nothing is changed.
    `PROCHOT`, `POWER/LIMIT`.
 4. In the RESULT line look at `clamped=` and `hsmp=`.
    - `clamped=none`: no socket is held down. Handle any other WARN line with REFERENCE.md table 1.
-   - `clamped=0` (or another socket number) and `hsmp=yes`: the `CPU LIMIT (source)` column of that
+   - `clamped=` followed by socket numbers (e.g. `clamped=0`) and `hsmp=yes`: the
+     `CPU LIMIT (source)` column of that
      socket names the cause. Find it in REFERENCE.md table 2. Go to step 6.
-   - `clamped=...` and `hsmp=no`: the CPU's own report could not be read, because the `amd_hsmp`
+   - `clamped=` followed by socket numbers and `hsmp=no`: the CPU's own report could not be read,
+     because the `amd_hsmp`
      kernel driver is not loaded. The line ends with
      `next="a human loads amd_hsmp (sudo modprobe amd_hsmp), then: sudo provocative cpu"`.
      STOP here. Tell the human, word for word:
      "Socket <N> is clamped to <MEASURED> MHz. To see why, the amd_hsmp driver must be loaded
      (`sudo modprobe amd_hsmp`; loading it changes no setting). May I load it?"
-     Do NOT run `modprobe` yourself. Only after the human says yes: run
+     Do NOT run `modprobe` yourself, even though the finding's action mentions it. Wait for the
+     answer; run nothing else meanwhile. Only after the human says yes: run
      `sudo modprobe amd_hsmp`, then `sudo provocative cpu` again, and go back to step 2.
      If `modprobe` prints `Connection timed out`, HSMP is disabled in the BIOS: report that.
+     If the human says no: go to step 6 without a limit source.
 5. Do not reboot, power-cycle, reset the BMC or change BIOS settings. A restart may clear the
    very limit you are trying to explain. Those are human decisions (REFERENCE.md table 2).
 6. Report to the human, in this order:
@@ -59,7 +63,8 @@ that the clock can be measured; nothing else is loaded and nothing is changed.
    - the table rows, word for word;
    - every CRIT and WARN line with its `->` action;
    - for a clamped socket: its limit source and what REFERENCE.md table 2 says about it.
-   For WARN or CRIT, then make a support bundle (skill `provocative-support-bundle`).
+   For WARN or CRIT, then make a support bundle: `sudo provocative bundle` (the steps are in skill
+   `provocative-support-bundle`; `provocative guide bundle` prints it).
 
 ## Pitfalls
 - `MEASURED` is one busy CPU per socket. An idle CPU may report the clock the OS asked for, not
