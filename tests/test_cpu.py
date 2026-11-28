@@ -287,3 +287,16 @@ def test_cli_cpu_no_probe_runs_no_loop(tmp_path, monkeypatch, capsys) -> None:
     rc = cli.main(["cpu", "--no-probe", "--sysfs-root", str(root), "--host-root", str(tmp_path)])
     assert rc == EXIT_OK
     assert "RESULT: OK" in capsys.readouterr().out
+
+
+def test_bundle_keeps_only_thermal_and_mce_interrupt_rows() -> None:
+    from provocative_cli.capture import filter_interrupts
+
+    text = ("           CPU0       CPU1\n  0:         33          0   IO-APIC   2-edge      timer\n"
+            "THR:          0          0   Threshold APIC interrupts\n"
+            "MCE:          0          0   Machine check exceptions\n"
+            "MCP:       4306       4306   Machine check polls\n"
+            "LOC:  123456789  123456789   Local timer interrupts\n")
+    out = filter_interrupts(text)
+    assert out.splitlines()[0].split() == ["CPU0", "CPU1"]
+    assert [ln.split(":")[0].strip() for ln in out.splitlines()[1:]] == ["THR", "MCE", "MCP"]

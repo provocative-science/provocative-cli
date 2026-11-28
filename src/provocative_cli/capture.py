@@ -55,7 +55,7 @@ PKG = {
 class Item:
     file: str  # path inside the bundle
     title: str  # what it is, for the user
-    category: str  # system | gpu | ib | pci | logs | diag | report
+    category: str  # system | cpu | gpu | ib | pci | logs | diag | report
     argvs: Sequence[Sequence[str]] = ()  # alternatives, first that runs wins
     applies: str = "always"  # always | gpu | ib | flag
     root: bool = False  # needs root for full data
@@ -136,6 +136,15 @@ def filter_packages(text: str) -> str:
     return "\n".join(keep) + ("\n" if keep else "")
 
 
+_IRQ_RE = re.compile(r"^\s*(CPU\d|THR|TRM|MCE|MCP|DFR|HYP):?")
+
+
+def filter_interrupts(text: str) -> str:
+    """/proc/interrupts: keep the CPU header and the thermal / machine-check rows only."""
+    keep = [ln for ln in text.splitlines() if _IRQ_RE.match(ln)]
+    return "\n".join(keep) + ("\n" if keep else "")
+
+
 # --- the plan --------------------------------------------------------------------------------
 
 
@@ -158,6 +167,11 @@ def build_plan(ctx: Dict[str, Any]) -> List[Item]:
         # interface (45 s+ on some boards); support decodes the raw list.
         Item("system/ipmi-sel.txt", "BMC hardware event log, read in-band", "system",
              [["ipmitool", "sel", "list"]], root=True, timeout=30),
+        Item("cpu/lscpu.txt", "CPU model, sockets, cores, NUMA layout, frequency range", "cpu", [["lscpu"]]),
+        Item("cpu/dmidecode-processor.txt", "CPU sockets as the BIOS reports them (speeds, status)", "cpu",
+             [["dmidecode", "-t", "processor"]], root=True),
+        Item("cpu/interrupts-thermal-mce.txt", "thermal and machine-check interrupt counters per CPU", "cpu",
+             [["cat", "/proc/interrupts"]], transform=filter_interrupts),
         Item("pci/lspci-tree.txt", "PCIe topology", "pci", [["lspci", "-tv"]]),
         Item("pci/lspci-nvidia.txt", "NVIDIA PCIe devices: link speed/width, AER status", "pci",
              [["lspci", "-vvv", "-d", "10de:"]], root=True, empty_note="no NVIDIA PCIe devices"),

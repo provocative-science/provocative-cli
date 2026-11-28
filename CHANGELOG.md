@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-11-28
 
 * **`provocative cpu`** and a `cpu` check in `doctor`: per socket, the measured clock of one busy
   CPU (a ~1 s busy loop per socket; `cpu --no-probe`, `doctor --no-cpu-probe`), the cpufreq policy,
@@ -9,6 +9,9 @@
   kernel refuses every SET message on such a file). New findings `CPU-SOCKET-CLOCK-CLAMPED`,
   `CPU-PROCHOT-ACTIVE`, `CPU-FREQ-LIMIT-SOURCE`, `CPU-POLICY-DIFFERS` and INFO codes; guide
   `provocative guide cpu` (skill `provocative-cpu-clock`). `doctor --skip-cpu` leaves it out.
+* **Bundle**: `cpu/lscpu.txt`, `cpu/dmidecode-processor.txt` (root) and
+  `cpu/interrupts-thermal-mce.txt` (the CPU header and the THR/TRM/MCE/MCP/DFR rows of
+  `/proc/interrupts`); `report.json` carries the new `cpu` check.
 
 ## 0.2.1 — 2026-11-28
 
