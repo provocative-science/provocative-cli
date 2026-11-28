@@ -46,8 +46,7 @@ curl -LO https://github.com/provocative-science/provocative-cli/releases/latest/
 sudo python3 provocative.pyz doctor
 ```
 
-**Container (nothing to install on the host; image published from a coming release).** Docker,
-Podman or containerd's `nerdctl`:
+**Container (nothing to install on the host).** Docker, Podman or containerd's `nerdctl`:
 
 ```bash
 sudo docker run --rm --privileged --network host \
@@ -61,7 +60,10 @@ the report show the host's address (the name comes from the host's `/etc/hostnam
 **read-only** access to the host's files, so the host's own `nvidia-smi`, NVIDIA MFT and
 journal are used when the image lacks them. Nothing on the host is changed. GPU injection
 (`--gpus all`, `--device nvidia.com/gpu=all`) is optional and not needed. With Podman or
-nerdctl, replace `docker` in the line above.
+nerdctl, replace `docker` in the line above. The image is signed; verify it with
+`cosign verify ghcr.io/provocative-science/provocative-cli:latest --certificate-identity-regexp
+'https://github.com/provocative-science/provocative-cli/' --certificate-oidc-issuer
+https://token.actions.githubusercontent.com`.
 
 **pipx / pip** (Python 3.8 or newer, no dependencies):
 
