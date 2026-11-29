@@ -158,6 +158,8 @@ def build_plan(ctx: Dict[str, Any]) -> List[Item]:
     plan = [
         Item("system/uname.txt", "kernel version", "system", [["uname", "-a"]]),
         Item("system/uptime.txt", "uptime and load", "system", [["uptime"]]),
+        Item("system/journal-boots.txt", "boots the journal still holds, with first and last entry (UTC)",
+             "system", [["journalctl", "--utc", "--list-boots", "--no-pager"]], root=True, host_tool=True),
         Item("system/dmidecode.txt", "system, board, chassis and BIOS identity (serial numbers)", "system",
              [["dmidecode", "-t", "system", "-t", "baseboard", "-t", "chassis", "-t", "bios"]], root=True),
         Item("system/packages.txt", "versions of NVIDIA, CUDA, OFED/DOCA, RDMA and kernel packages",

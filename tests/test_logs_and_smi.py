@@ -163,3 +163,48 @@ def test_dmi_placeholders_are_not_serials(tmp_path):
     info = hostinfo.collect(str(tmp_path))
     assert info["dmi"].get("sys_vendor") == "Supermicro"
     assert "product_serial" not in info["dmi"] and "board_serial" not in info["dmi"]
+
+
+BOOTS = """IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -1 5588c8f6f283451f843676627ece86ab Fri 2026-11-12 12:59:30 UTC Fri 2026-11-13 14:25:46 UTC
+  0 3154e749ec224db4a1b35c97daac58dc Fri 2026-11-13 14:29:55 UTC Fri 2026-11-27 12:00:00 UTC
+"""
+
+
+def test_journal_first_entry_is_the_oldest_boot_start():
+    r = FakeRunner(table={"journalctl --utc --list-boots --no-pager": (0, BOOTS)})
+    assert logs.journal_first_entry(r) == dt.datetime(2026, 11, 12, 12, 59, 30, tzinfo=dt.timezone.utc)
+    assert logs.journal_first_entry(FakeRunner(table={})) is None
+
+
+def test_kernel_log_coverage_complete_or_late():
+    table = {"journalctl _TRANSPORT=kernel*": (0, fixture("journal-kernel.txt")),
+             "journalctl --utc --list-boots --no-pager": (0, BOOTS)}
+    reaches = logs.read_kernel_log(FakeRunner(table=table), dt.timedelta(days=3), now=NOW)
+    assert reaches.coverage() == "complete"
+    late = logs.read_kernel_log(FakeRunner(table=table), dt.timedelta(days=30), now=NOW)
+    assert late.coverage() == "starts-late"
+    assert "the journal starts at 2026-11-12T12:59:30Z, after the window start" in late.coverage_text()
+    no_boots = logs.read_kernel_log(FakeRunner(table={"journalctl _TRANSPORT=kernel*": table[
+        "journalctl _TRANSPORT=kernel*"]}), dt.timedelta(days=3), now=NOW)
+    assert no_boots.coverage() == "unknown"
+
+
+def test_bundle_marks_a_late_journal_partial():
+    from provocative_cli import bundle
+    from provocative_cli.capture import CAPTURED, PARTIAL, Ledger
+    from provocative_cli.model import Report
+
+    table = {"journalctl _TRANSPORT=kernel*": (0, fixture("journal-kernel.txt")),
+             "journalctl --utc --list-boots --no-pager": (0, BOOTS)}
+    for days, status in ((3, CAPTURED), (30, PARTIAL)):
+        rep = Report(tool_version="t", collected_at="t", host={})
+        rep.kernel_log = logs.read_kernel_log(FakeRunner(table=table), dt.timedelta(days=days), now=NOW)
+        ledger = Ledger()
+        bundle._log_derived(ledger, rep, full_kernel_log=True, keep_process_names=False)
+        entry = ledger.entries[-1]
+        assert entry.file == "logs/kernel.txt" and entry.status == status, days
+        text = ledger.files["logs/kernel.txt"].decode()
+        assert "# coverage: " in text
+        if status == PARTIAL:
+            assert "rotated out" in entry.reason

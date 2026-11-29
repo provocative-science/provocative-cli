@@ -174,13 +174,16 @@ def _log_derived(ledger: Ledger, report: Report, full_kernel_log: bool, keep_pro
         return
     lines = klog.lines if full_kernel_log else logs.relevant_lines(klog)
     header = (f"# source: {klog.source} {klog.note}\n# since: {klog.since:%Y-%m-%dT%H:%M:%SZ}\n"
+              f"# coverage: {klog.coverage()} - {klog.coverage_text()}\n"
               f"# {'all' if full_kernel_log else 'GPU/IB/PCIe/MCE-related'} lines: {len(lines)} "
               f"of {len(klog.lines)}\n")
     body = "\n".join(f"{ln.iso()} {ln.text}" for ln in lines)
     if not keep_process_names:
         body = logs.redact_process_names(body)
-    ledger.add("logs/kernel.txt", title, "logs", CAPTURED, (header + body + "\n").encode("utf-8", "replace"),
-               reason="" if lines else "no relevant lines in the window")
+    late = klog.coverage() == "starts-late"
+    reason = klog.coverage_text() if late else ("" if lines else "no relevant lines in the window")
+    ledger.add("logs/kernel.txt", title, "logs", PARTIAL if late else CAPTURED,
+               (header + body + "\n").encode("utf-8", "replace"), reason=reason)
 
 
 def _bug_report(runner: Runner, ledger: Ledger) -> None:

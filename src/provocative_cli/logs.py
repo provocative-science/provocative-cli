@@ -87,6 +87,47 @@ class KernelLog:
     lines: List[LogLine]
     since: dt.datetime
     note: str = ""
+    # The oldest entry the journal still holds (`journalctl --list-boots`), when read. A journal
+    # that starts after `since` cannot show what happened before; one that reaches back means an
+    # empty stretch is a quiet kernel, not a rotated log.
+    journal_first: Optional[dt.datetime] = None
+
+    def coverage(self) -> str:
+        """'complete', 'starts-late', 'current-boot' or 'unknown'."""
+        if self.source == "journalctl" and self.journal_first is not None:
+            return "complete" if self.journal_first <= self.since else "starts-late"
+        if self.source == "dmesg":
+            return "current-boot"
+        return "unknown"
+
+    def coverage_text(self) -> str:
+        c = self.coverage()
+        since = self.since.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if c == "complete":
+            first = f"{self.journal_first:%Y-%m-%dT%H:%M:%SZ}"
+            return f"the journal reaches back to {first}, before the window start"
+        if c == "starts-late":
+            return (f"the journal starts at {self.journal_first:%Y-%m-%dT%H:%M:%SZ}, after the window start "
+                    f"({since}): anything older was rotated out and is not in this log")
+        if c == "current-boot":
+            return "dmesg covers the current boot only"
+        return "how far back the log reaches is not known"
+
+
+_BOOT_DATE = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) UTC")
+
+
+def journal_first_entry(runner: Runner) -> Optional[dt.datetime]:
+    """The oldest entry in the journal: the earliest FIRST ENTRY of `journalctl --utc --list-boots`."""
+    res = runner.run(["journalctl", "--utc", "--list-boots", "--no-pager"], timeout=60)
+    if not res.ok:
+        return None
+    firsts = []
+    for line in res.stdout.splitlines():
+        dates = _BOOT_DATE.findall(line)
+        if dates:
+            firsts.append(dt.datetime.strptime(dates[0], "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC))
+    return min(firsts) if firsts else None
 
 
 def _parse_lines(text: str, since: dt.datetime) -> List[LogLine]:
@@ -119,7 +160,8 @@ def read_kernel_log(
                 timeout=120,
             )
             if res.ok and res.stdout.strip():
-                return KernelLog("journalctl", _parse_lines(res.stdout, since), since)
+                return KernelLog("journalctl", _parse_lines(res.stdout, since), since,
+                                 journal_first=journal_first_entry(runner))
             if res.ok:
                 notes.append("journalctl returned no kernel lines (journal not readable or empty)")
                 break

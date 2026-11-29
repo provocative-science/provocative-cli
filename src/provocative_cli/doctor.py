@@ -46,7 +46,12 @@ def run(runner: Runner, opts: Options, now: Optional[dt.datetime] = None) -> Rep
         host=hostinfo.collect(opts.root),
     )
     klog = logs.read_kernel_log(runner, opts.window, now=now)
-    report.host["kernel_log"] = {"source": klog.source, "note": klog.note, "lines": len(klog.lines)}
+    report.host["kernel_log"] = {
+        "source": klog.source, "note": klog.note, "lines": len(klog.lines),
+        "since": klog.since.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "journal_first": klog.journal_first.strftime("%Y-%m-%dT%H:%M:%SZ") if klog.journal_first else None,
+        "coverage": klog.coverage(),
+    }
     checks: List[CheckResult] = []
     up = report.host.get("uptime_s")
     boot_iso = (now - dt.timedelta(seconds=up)).strftime("%Y-%m-%dT%H:%M:%SZ") if up else None

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3 — 2026-11-29
+
+* Kernel-log coverage: the report (`host.kernel_log.coverage`, `journal_first`) and the bundle's
+  `logs/kernel.txt` header say how far back the journal reaches (`journalctl --utc --list-boots`).
+  When the journal starts after the window start, `logs/kernel.txt` is PARTIAL with the date:
+  older kernel messages were rotated out, so an empty stretch there is not a quiet kernel.
+* Bundle: `system/journal-boots.txt` (the boots the journal still holds, first and last entry, UTC).
+
 ## 0.3.2 — 2026-11-29
 
 * `cpu`: on AMD EPYC 9005 (family 1Ah, models 00h-0Fh) with a kernel older than 6.9, the HSMP

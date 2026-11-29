@@ -59,6 +59,9 @@ Container: use the container prefix from ../_shared/reference/cli.md section 1 a
    you sent it.
 
 ## Pitfalls
+- `PARTIAL  logs/kernel.txt` with "the journal starts at ..., after the window start": the host's
+  journal was rotated; kernel messages older than that date are gone. Report the date; do not
+  re-run with a longer `--since` (it cannot bring them back).
 - Inside a container the file is in `/out`, which is the host directory you mounted (cli.md §1
   mounts your home directory). Look for `provocative-bundle-*.tar.gz` there.
 - `note: the host's filesystem is not mounted` means the container was started without
