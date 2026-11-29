@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2 — 2026-11-29
+
+* `cpu`: on AMD EPYC 9005 (family 1Ah, models 00h-0Fh) with a kernel older than 6.9, the HSMP
+  driver cannot talk to the CPU (its message register moved; Linux 6.9 learned it), and
+  `modprobe amd_hsmp` fails with "Connection timed out" / "Is HSMP disabled in BIOS ?" whatever
+  the BIOS says. The check now says so (`hsmp=no-old-kernel` in the RESULT line), no longer
+  suggests loading the driver there, and points to the bundle. The guide no longer reads that
+  timeout as "disabled in the BIOS" on every CPU.
+
 ## 0.3.1 — 2026-11-28
 
 * `cpu`: without the busy-loop probe (`cpu --no-probe`, `doctor --no-cpu-probe`, or a socket the

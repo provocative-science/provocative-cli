@@ -112,6 +112,7 @@ class SocketHsmp:
 class HsmpRead:
     available: bool
     reason: str = ""  # why not available
+    kind: str = ""  # not_loaded | kernel_too_old | open_failed | no_answer (empty when available)
     proto_version: Optional[int] = None
     sockets: List[SocketHsmp] = field(default_factory=list)
 
@@ -119,9 +120,29 @@ class HsmpRead:
         return {
             "available": self.available,
             "reason": self.reason,
+            "kind": self.kind,
             "proto_version": self.proto_version,
             "sockets": [s.to_dict() for s in self.sockets],
         }
+
+
+TOO_OLD = (
+    "this kernel ({release}) is older than Linux 6.9, whose amd_hsmp driver added AMD EPYC 9005 "
+    "(family 1Ah, models 00h-0Fh) support: on this CPU `modprobe amd_hsmp` fails with "
+    '"Connection timed out" whatever the BIOS says, so the CPU\'s limit source cannot be read here. '
+    "It needs Linux 6.9 or newer (on Ubuntu 24.04: the HWE kernel)"
+)
+
+
+def kernel_too_old(cpu_family: Optional[int], cpu_model: Optional[int], release: str) -> bool:
+    """AMD family 1Ah models 00h-0Fh use another HSMP message-ID register than older EPYCs; the
+    amd_hsmp driver learned it in Linux 6.9 (commit d2bf1151). Ubuntu 6.8.0-149's module lacks it."""
+    if cpu_family != 0x1A or cpu_model is None or cpu_model > 0x0F:
+        return False
+    import re
+
+    m = re.match(r"(\d+)\.(\d+)", release or "")
+    return bool(m) and (int(m.group(1)), int(m.group(2))) < (6, 9)
 
 
 def _why(exc: OSError) -> str:
@@ -150,11 +171,12 @@ def read(
             False,
             f"{device} not present: the amd_hsmp kernel driver is not loaded "
             "(or HSMP is disabled in the BIOS)",
+            kind="not_loaded",
         )
     try:
         fd = (opener or (lambda p: os.open(p, os.O_RDONLY)))(device)
     except OSError as exc:
-        return HsmpRead(False, f"cannot open {device} read-only: {_why(exc)}")
+        return HsmpRead(False, f"cannot open {device} read-only: {_why(exc)}", kind="open_failed")
     call = transport or _ioctl
     out = HsmpRead(True)
     try:
@@ -167,7 +189,7 @@ def read(
         try:
             out.proto_version = get(GET_PROTO_VER, sockets[0] if sockets else 0)
         except OSError as exc:
-            return HsmpRead(False, f"HSMP protocol version unreadable: {_why(exc)}")
+            return HsmpRead(False, f"HSMP protocol version unreadable: {_why(exc)}", kind="no_answer")
         for s in sockets:
             sh = SocketHsmp(s)
             out.sockets.append(sh)

@@ -44,6 +44,9 @@ that the clock can be measured; nothing else is loaded and nothing is changed.
    - `clamped=` followed by socket numbers (e.g. `clamped=0`) and `hsmp=yes`: the
      `CPU LIMIT (source)` column of that
      socket names the cause. Find it in REFERENCE.md table 2. Go to step 6.
+   - `clamped=` followed by socket numbers and `hsmp=no-old-kernel`: this kernel is too old to read
+     the limit on this CPU (AMD EPYC 9005 needs Linux 6.9 or newer). Do NOT ask to load `amd_hsmp`:
+     it fails whatever the BIOS says. Report the `CPU-HSMP-UNAVAILABLE` line and go to step 6.
    - `clamped=` followed by socket numbers and `hsmp=no`: the CPU's own report could not be read,
      because the `amd_hsmp`
      kernel driver is not loaded. The line ends with
@@ -54,7 +57,8 @@ that the clock can be measured; nothing else is loaded and nothing is changed.
      Do NOT run `modprobe` yourself, even though the finding's action mentions it. Wait for the
      answer; run nothing else meanwhile. Only after the human says yes: run
      `sudo modprobe amd_hsmp`, then `sudo provocative cpu` again, and go back to step 2.
-     If `modprobe` prints `Connection timed out`, HSMP is disabled in the BIOS: report that.
+     If `modprobe` prints `Connection timed out`, report it word for word with the CPU model
+     (`lscpu`): on AMD EPYC 9005 with a kernel older than 6.9 the kernel is the cause, not the BIOS.
      If the human says no: go to step 6 without a limit source.
 5. Do not reboot, power-cycle, reset the BMC or change BIOS settings. A restart may clear the
    very limit you are trying to explain. Those are human decisions (REFERENCE.md table 2).

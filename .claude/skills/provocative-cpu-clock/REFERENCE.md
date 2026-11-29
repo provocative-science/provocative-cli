@@ -40,6 +40,7 @@ server (you, or your hosting provider); an agent only reports it. Any restart is
 | Output | Meaning | Do |
 |---|---|---|
 | `/dev/hsmp not present: the amd_hsmp kernel driver is not loaded` | HSMP driver not loaded | Procedure step 4 |
+| `is older than Linux 6.9, whose amd_hsmp driver added AMD EPYC 9005` | This kernel cannot read HSMP on this CPU | Report it; a newer kernel (Ubuntu 24.04: HWE) is the host owner's decision |
 | `cannot open /dev/hsmp read-only` | Permission or driver problem | Re-run with sudo; else report |
 | `HSMP protocol version unreadable` | The driver is loaded but the CPU did not answer | Report; HSMP may be disabled in the BIOS |
 | `not supported by this CPU/driver (EINVAL)` next to one value | That one value is not available on this CPU | Ignore that value; use the others |

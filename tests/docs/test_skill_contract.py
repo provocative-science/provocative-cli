@@ -152,6 +152,7 @@ QUOTED = [
     ("support-bundle.md", "RESULT: PLAN exit=0 items="),
     ("cpu-clock-reference.md", "not present: the amd_hsmp kernel driver is not loaded"),
     ("cpu-clock-reference.md", "HSMP protocol version unreadable"),
+    ("cpu-clock-reference.md", "is older than Linux 6.9, whose amd_hsmp driver added AMD EPYC 9005"),
     ("cpu-clock-reference.md", "not supported by this CPU/driver (EINVAL)"),
     ("cpu-clock-reference.md", "no CPU of this socket is usable here"),
     ("cpu-clock.md", "a human loads amd_hsmp (sudo modprobe amd_hsmp), then: sudo provocative cpu"),

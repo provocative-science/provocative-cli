@@ -312,6 +312,30 @@ def apic_ids(cpus: Dict[int, int], proc_root: str = "/proc") -> Dict[int, int]:
 PROC_ROOT = "/proc"
 
 
+def kernel_release() -> str:
+    """The running kernel (a container shares the host's)."""
+    return os.uname().release
+
+
+def cpu_family_model(proc_root: str) -> tuple:
+    """(family, model) of the first CPU in /proc/cpuinfo, or (None, None)."""
+    family = model = None
+    try:
+        text = Path(proc_root, "cpuinfo").read_text()
+    except OSError:
+        return None, None
+    for line in text.splitlines():
+        key, _, value = line.partition(":")
+        key, value = key.strip(), value.strip()
+        if key == "cpu family" and value.isdigit() and family is None:
+            family = int(value)
+        elif key == "model" and value.isdigit() and model is None:
+            model = int(value)
+        if not line.strip() and family is not None:
+            break
+    return family, model
+
+
 def check(
     sysfs_root: str = "/sys",
     proc_root: Optional[str] = None,
@@ -334,10 +358,17 @@ def check(
     temperatures(sockets, sysfs_root)
     picks = {pkg: s.probe_cpu if s.probe_cpu is not None else s.cpus[-1] for pkg, s in sockets.items()}
     hs = hsmp_reader(sorted(sockets), apic_ids(picks, proc_root))
+    family, model = cpu_family_model(proc_root)
+    release = kernel_release()
+    if not hs.available and hs.kind == "not_loaded" and hsmp_mod.kernel_too_old(family, model, release):
+        hs = hsmp_mod.HsmpRead(False, hsmp_mod.TOO_OLD.format(release=release), kind="kernel_too_old")
     data: Dict[str, object] = {
         "sockets": [s.to_dict() for s in sockets.values()],
         "hsmp": hs.to_dict(),
         "probe": probe_load,
+        "cpu_family": family,
+        "cpu_model": model,
+        "kernel": release,
     }
     findings = judge(sockets, hs, probe_load)
     return CheckResult("cpu", Status.RAN, findings, data)
@@ -402,6 +433,12 @@ def judge(sockets: Dict[int, Socket], hs: hsmp_mod.HsmpRead, probe_load: bool) -
                 action = (
                     "Send this output to Provocative support. Do not reboot or power-cycle first: "
                     "the limit source is evidence and a restart may clear it."
+                )
+            elif hs.kind == "kernel_too_old":
+                action = (
+                    "This kernel cannot read the CPU's own limit report on this CPU (AMD EPYC 9005 needs "
+                    "Linux 6.9 or newer; loading amd_hsmp fails whatever the BIOS says). Send this output "
+                    "to Provocative support. Do not reboot first: a restart may clear the evidence."
                 )
             elif hs.available:
                 action = (

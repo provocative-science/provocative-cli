@@ -280,14 +280,18 @@ def cpu_result(report: Report, rc: int) -> str:
     for f in report.findings:
         if f.severity.name in sev:
             sev[f.severity.name] += 1
+    old_kernel = hs.get("kind") == "kernel_too_old"
+    hsmp_word = "yes" if hs.get("available") else ("no-old-kernel" if old_kernel else "no")
     nxt = None
-    if clamped and not hs.get("available"):
+    if clamped and not hs.get("available") and hs.get("kind") == "kernel_too_old":
+        nxt = "sudo provocative bundle"
+    elif clamped and not hs.get("available"):
         nxt = "a human loads amd_hsmp (sudo modprobe amd_hsmp), then: sudo provocative cpu"
     elif clamped:
         nxt = "sudo provocative bundle"
     return result_line(report.worst.name, exit=rc, crit=sev["CRIT"], warn=sev["WARN"], info=sev["INFO"],
                        sockets=len(data.get("sockets") or []), clamped=",".join(clamped) or "none",
-                       hsmp="yes" if hs.get("available") else "no", limit_sources=sources, next=nxt)
+                       hsmp=hsmp_word, limit_sources=sources, next=nxt)
 
 
 def cmd_ib(args: argparse.Namespace, runner: Runner) -> int:

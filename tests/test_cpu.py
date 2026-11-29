@@ -13,6 +13,8 @@ import struct
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import pytest
+
 from provocative_cli import cli
 from provocative_cli.cpu import health, hsmp
 from provocative_cli.model import EXIT_CRIT, EXIT_OK, Severity
@@ -78,7 +80,7 @@ class Spinner:
 
 
 def no_hsmp(sockets, apic_ids=None):
-    return hsmp.HsmpRead(False, "/dev/hsmp not present: the amd_hsmp kernel driver is not loaded")
+    return hsmp.HsmpRead(False, "/dev/hsmp not present: the amd_hsmp kernel driver is not loaded", kind="not_loaded")
 
 
 def run_check(root: Path, busy: Dict[int, int], reader=no_hsmp, monkeypatch=None):
@@ -266,6 +268,7 @@ def test_cli_cpu_result_line(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(health, "spin", Spinner(root, {0: 608213, 1: 4442390}))
     monkeypatch.setattr(health.time, "sleep", lambda _s: None)
     monkeypatch.setattr(health.hsmp_mod, "read", no_hsmp)
+    monkeypatch.setattr(health, "PROC_ROOT", str(root))  # no cpuinfo: the runner's own CPU must not matter
     rc = cli.main(["cpu", "--sysfs-root", str(root), "--host-root", str(tmp_path)])
     out = capsys.readouterr().out
     assert rc == EXIT_CRIT
@@ -317,3 +320,37 @@ def test_no_probe_still_catches_a_socket_far_below_the_floor(tmp_path, monkeypat
     assert len(clamp) == 1 and clamp[0].evidence["socket"] == 0
     assert "(its busiest CPUs, no probe)" in clamp[0].summary
     assert "under half" not in clamp[0].summary  # that comparison needs the probe
+
+
+
+@pytest.mark.parametrize(("family", "model", "release", "old"), [
+    (0x1A, 0x02, "6.8.0-149-generic", True),   # EPYC 9555 on Ubuntu 24.04's GA kernel
+    (0x1A, 0x02, "6.9.0", False),
+    (0x1A, 0x02, "7.0.0-44-generic", False),
+    (0x1A, 0x11, "6.8.0-149-generic", False),  # outside models 00h-0Fh: not what 6.9 changed
+    (0x19, 0x01, "6.8.0-106-generic", False),  # Milan: 6.8 supports it
+    (None, None, "6.8.0", False),
+])
+def test_kernel_too_old(family, model, release, old) -> None:
+    assert hsmp.kernel_too_old(family, model, release) is old
+
+
+def test_epyc_9005_on_an_old_kernel_says_so(tmp_path, monkeypatch, capsys) -> None:
+    root = make_cpu_tree(tmp_path / "sys")
+    (tmp_path / "etc").mkdir()
+    (root / "cpuinfo").write_text("processor\t: 0\nvendor_id\t: AuthenticAMD\ncpu family\t: 26\nmodel\t\t: 2\n"
+                                  "apicid\t\t: 0\n\n")
+    monkeypatch.setattr(os, "sched_getaffinity", lambda _pid: set(range(64)))
+    monkeypatch.setattr(health, "spin", Spinner(root, {0: 608213, 1: 4442390}))
+    monkeypatch.setattr(health.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(health.hsmp_mod, "read", no_hsmp)
+    monkeypatch.setattr(health, "PROC_ROOT", str(root))
+    monkeypatch.setattr(health, "kernel_release", lambda: "6.8.0-149-generic")
+    rc = cli.main(["cpu", "--sysfs-root", str(root), "--host-root", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert rc == EXIT_CRIT
+    assert "is older than Linux 6.9" in out and "EPYC 9005" in out
+    clamp_action = next(ln for ln in out.splitlines() if ln.strip().startswith("->"))
+    assert "modprobe amd_hsmp`;" not in clamp_action and "Linux 6.9 or newer" in clamp_action
+    last = out.strip().splitlines()[-1]
+    assert "hsmp=no-old-kernel" in last and 'next="sudo provocative bundle"' in last
