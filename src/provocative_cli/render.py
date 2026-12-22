@@ -120,6 +120,17 @@ def cpu_table(check: CheckResult) -> List[str]:
     return table(table_rows(check), TABLE_HEADER)
 
 
+def nvlink_tables(check: CheckResult) -> List[str]:
+    from .gpu.nvlink import gpu_rows, link_rows
+
+    rows, header = gpu_rows(check.data)
+    if not rows:
+        return []
+    out = table(rows, header)
+    rows, header = link_rows(check.data)
+    return out + ([""] + table(rows, header) if rows else [])
+
+
 def report_text(report: Report, stream: Optional[IO[str]] = None, color: bool = False,
                 show_tables: bool = True) -> None:
     stream = stream or sys.stdout
@@ -134,7 +145,10 @@ def report_text(report: Report, stream: Optional[IO[str]] = None, color: bool = 
         w("note: not running as root; switch-side IB reads, mlxlink and some logs need sudo\n")
     for c in report.checks:
         w(f"\n[{c.name}] {c.status.value}" + (f" - {c.note}" if c.note else "") + "\n")
-        if show_tables and c.status == Status.RAN:
+        if show_tables and c.name == "nvlink":  # also when the sample failed: the state was read
+            for line in nvlink_tables(c):
+                w(line + "\n")
+        elif show_tables and c.status == Status.RAN:
             for line in (gpu_table(c) if c.name == "gpu" else ib_table(c) if c.name == "ib"
                          else cpu_table(c) if c.name == "cpu" else []):
                 w(line + "\n")

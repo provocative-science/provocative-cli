@@ -89,7 +89,8 @@ case "$*" in
   *--query-remapped-rows=*) echo "gpu_bus_id, pending"; cat /fixtures/nvidia-smi-remapped-rows.csv ;;
   "-q") cat /fixtures/nvidia-smi-q.txt ;;
   "topo -m") printf 'GPU0\tX\tNV18\nGPU1\tNV18\tX\n' ;;
-  nvlink*) echo "GPU 0: NVIDIA B200 (UUID: GPU-11111111-2222-3333-4444-555555555501)" ;;
+  "nvlink --status") cat /fixtures/nvidia-smi-nvlink-status.txt ;;
+  "nvlink --errorcounters") cat /fixtures/nvidia-smi-nvlink-errorcounters.txt ;;
   *) echo "stub nvidia-smi: unexpected $*" >&2; exit 2 ;;
 esac
 """,

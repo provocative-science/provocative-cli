@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+* **`provocative gpu nvlink`** and an `nvlink` check in `doctor`, `bundle` and `report`: per GPU the
+  links up / expected, speed, fabric state and worst counter; per link the recoveries, errors, resent
+  data and corrected errors per lane, for links with something to report (`--all`: every link).
+  `--sample SECONDS` (1 to 300) reads the counters twice and reports rates per link and lane. New
+  findings `GPU-NVLINK-*` (docs/findings.md). Corrected errors have no limit from NVIDIA: they are
+  compared with the other lanes of the host and are never more than INFO. `doctor` does not sample;
+  `doctor --skip-gpu` leaves the check out.
+
 ## 0.3.3 — 2026-11-29
 
 * Kernel-log coverage: the report (`host.kernel_log.coverage`, `journal_first`) and the bundle's

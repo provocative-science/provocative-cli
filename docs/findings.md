@@ -18,10 +18,29 @@ Every finding carries a stable code. Severity: **CRIT** = stop using the compone
 | `GPU-ECC-UE-SINCE-RESET` | WARN | Uncorrectable ECC errors since the last driver load / GPU reset | Check the Xid list for that GPU |
 | `GPU-ECC-DISABLED` | WARN | ECC is off | Re-enable (`nvidia-smi -e 1`) and reset |
 | `GPU-FABRIC-NOT-READY` | WARN | NVLink fabric state is not Completed/Success | Check `nvidia-fabricmanager` |
+| `GPU-NVLINK-DOWN` | CRIT; WARN for cards joined by a bridge, which are compared with the same model in the host | Fewer NVLinks are up than this GPU should have | Check the fabric state and `nvidia-fabricmanager`; bundle + support case |
+| `GPU-NVLINK-SLOW` | WARN | A link is slower than the other links of the same GPU model, or than NVIDIA's minimum for the model | Bundle + support case |
+| `GPU-NVLINK-STATE` | WARN | A link is in a state that is neither a speed, inactive nor asleep, or its state changed during the sample | Bundle + support case |
+| `GPU-NVLINK-RECOVERY-FAILED` | WARN | A link went down and could not be recovered since the counters were last reset | Check the Xid list; bundle + support case |
+| `GPU-NVLINK-RECOVERY` | WARN | A link had to retrain after errors | `provocative gpu nvlink --sample 60` while jobs run; support case if it goes on |
+| `GPU-NVLINK-ERRORS` | WARN | Errors that error correction did not repair (malformed, dropped or bad packets, effective or symbol errors, link integrity) | As above |
+| `GPU-NVLINK-CLIMBING` | WARN; CRIT when it is the failed-recovery counter | An NVLink error counter rose during `--sample` | Bundle + support case |
+| `GPU-NVLINK-ASLEEP` | INFO | Links are asleep because a reduced link width is set | `nvidia-smi nvlink -gLWidth` shows it |
+| `GPU-NVLINK-RESENT` | INFO | Replay, CRC or PLR retry counters are above zero: data was sent again, none lost | Matters only when it keeps rising |
+| `GPU-NVLINK-CORRECTED-RATE` | INFO | With `--sample`: the lane with the most corrected errors per second, next to the other lanes of the host | Context. NVIDIA publishes no limit: not a fault on its own |
+| `GPU-NVLINK-CORRECTED-TOTAL` | INFO | A lane has counted far more corrected errors than the host's other lanes | As above; `--sample 60` shows whether it still rises |
+| `GPU-NVLINK-COUNTER-RESET`, `GPU-NVLINK-COUNTER-LIMIT` | INFO | The counters were reset (or wrapped) between the two reads, or stand at a value where a counter may stop: no rate | Run the sample again |
+| `GPU-NVLINK-NO-COUNTERS` | INFO | This driver does not give NVLink error counters; only state and speed were checked | Context |
 | `GPU-ECC-UE-LIFETIME` | INFO | Lifetime count of uncorrectable memory errors and remapped rows | Context |
 | `GPU-DRIVER-MISMATCH-LOGGED` | INFO | The kernel logged an NVIDIA driver/library version mismatch in the window | If nvidia-smi fails now: reboot or reload the driver module |
 | `GPU-NO-KERNEL-LOG` | INFO | The kernel log could not be read, so Xids were not checked | Re-run with `sudo` |
 | `GPU-XID-<n>` | CRIT for 64, 79, 95; WARN for 48 and for Xids whose NVIDIA action is a reset, reboot or support contact; INFO otherwise | Xid `<n>` seen in the window; the finding names NVIDIA's action class from the Xid catalog | Follow the action; a recurring Xid 48 means a support case |
+
+How the NVLink codes are graded: link counts and minimum speeds are NVIDIA's
+([health validation](https://docs.nvidia.com/health-validation/reference/checks/nvlink)); recovery and
+packet errors "should be 0" in the health watch of NVIDIA DCGM. "Far above the other lanes" means at
+least 10 times the 99th percentile of the host's other lanes, and at least 10 per second (rate) or
+10,000 (total). That rule only decides which lanes are named; it is not an error limit.
 
 ## InfiniBand
 

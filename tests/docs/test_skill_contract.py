@@ -142,6 +142,8 @@ QUOTED = [
     ("health-check-reference.md", "no IB port matches"),
     ("health-check-reference.md", "provocative-cli internal error"),
     ("health-check-reference.md", "kernel log not readable"),
+    ("health-check-reference.md", "no link is up: normal for cards without an NVLink bridge"),
+    ("health-check-reference.md", "no sample:"),
     ("support-bundle-reference.md", "ib_umad kernel module not loaded"),
     ("support-bundle-reference.md", "run outside the container for it"),
     ("support-bundle-reference.md", "needs root"),

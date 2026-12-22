@@ -10,6 +10,7 @@ import tarfile
 from typing import List, Optional
 
 from . import __version__, bundle, doctor, logs, render, ticket
+from .gpu.nvlink import MAX_SAMPLE_S
 from .ib import sysfs as ib_sysfs
 from .ib import watch as ib_watch
 from .model import (
@@ -64,6 +65,16 @@ def _add_common(parser: argparse.ArgumentParser, top: bool) -> None:
     parser.add_argument("--sysfs-root", default=d("/sys"), help=argparse.SUPPRESS)
 
 
+def _sample_seconds(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0.0
+    if not 1 <= value <= MAX_SAMPLE_S:
+        raise argparse.ArgumentTypeError(f"{text!r}: give a number of seconds from 1 to {MAX_SAMPLE_S}")
+    return value
+
+
 def _parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     _add_common(common, top=False)
@@ -97,6 +108,13 @@ def _parser() -> argparse.ArgumentParser:
     gsub = g.add_subparsers(dest="gpu_command", metavar="SUBCOMMAND")
     gsub.add_parser("status", parents=[common], help="per-GPU table and findings (default)")
     gsub.add_parser("xid", parents=[common], help="Xid events from the kernel log, newest last")
+    gnv = gsub.add_parser("nvlink", parents=[common],
+                          help="NVLink per GPU and link: links up, speed, error counters")
+    gnv.add_argument("--sample", type=_sample_seconds, metavar="SECONDS",
+                     help="read the counters twice, this many seconds apart, and show how fast each link "
+                          f"and lane counts (1 to {MAX_SAMPLE_S}; default: read once)")
+    gnv.add_argument("--all", action="store_true", dest="all_links",
+                     help="list every link, not only those with something to report")
 
     i = sub.add_parser("ib", parents=[common], help="InfiniBand ports, counters and the far-end switch port")
     isub = i.add_subparsers(dest="ib_command", metavar="SUBCOMMAND")
@@ -233,7 +251,13 @@ def cmd_doctor(args: argparse.Namespace, runner: Runner) -> int:
 
 
 def cmd_gpu(args: argparse.Namespace, runner: Runner) -> int:
-    rep = doctor.run(runner, _opts(args, ib=False, cpu=False))
+    if getattr(args, "gpu_command", None) == "nvlink":
+        if args.sample and not args.json:
+            print(f"Reading the NVLink counters now and again in {args.sample:g} seconds...", file=sys.stderr)
+        rep = doctor.run(runner, _opts(args, gpu=False, ib=False, cpu=False, nvlink=True,
+                                       nvlink_sample_s=args.sample, nvlink_all=args.all_links))
+        return _emit(_only(rep, "nvlink"), args)
+    rep = doctor.run(runner, _opts(args, nvlink=False, ib=False, cpu=False))
     gpu = rep.check("gpu")
     if getattr(args, "gpu_command", None) == "xid":
         events = (gpu.data.get("xid_events") if gpu else None) or []

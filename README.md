@@ -20,6 +20,12 @@ $ sudo provocative doctor
   WARN  [GPU-ROW-REMAP-PENDING] GPU1 SXM8 (00000000:F4:00.0): a row remap is pending (serial 1650000000008)
   WARN  [GPU-XID-48] GPU1 SXM8: Xid 48 (Double Bit ECC Error) x2 since 2026-11-20 12:00Z, last 2026-11-27T08:43:03Z; recurring on 2 different days
   ...
+[nvlink] ran
+  GPU  SXM  SERIAL         LINKS UP  SPEED    FABRIC     WORST COUNTER
+  ---  ---  -------------  --------  -------  ---------  ---------------------------------------------
+  0    1    1650000000001  18/18     50 GB/s  Completed  link 1 lane 1: 2,210 corrected raw errors
+  1    8    1650000000008  18/18     50 GB/s  Completed  link 1 lane 0: 3,305 corrected raw errors
+  OK    nothing to report
 [ib] ran
   PORT                 PORT GUID           STATE          RATE                 DOWNED  SWITCH PORT (far end)
   mlx5_0/1 (ibp28s0)   0x0002c90300a00001  ACTIVE/LinkUp  400 Gb/sec (4X NDR)  0       Quantum-2 Mellanox Technologies LID 2 port 1 (cage 1 receptacle 1) downed=0
@@ -83,6 +89,7 @@ image includes the open-source ones. A missing tool only means that item is mark
 | `provocative doctor` | Every check, one summary. Start here. (Also what plain `provocative` runs.) |
 | `provocative gpu` | Per-GPU table: serial, SXM slot, ECC, row remapping, recovery action, NVLink fabric state. |
 | `provocative gpu xid` | Xid events from the kernel log, mapped to GPU index, SXM slot and serial. |
+| `provocative gpu nvlink` | NVLink per GPU: links up / expected, speed, fabric state, worst counter; then each link with something to report (`--all`: every link). `--sample SECONDS` (1 to 300) reads the counters twice and shows how fast each link and lane counts. See [below](#compare-nvlink-health). |
 | `provocative ib` | Every InfiniBand port: state, speed, counters, optics, and the switch port at the far end. |
 | `provocative ib port <id>` | One port in depth; `<id>` = CA (`mlx5_7`), netdev (`ibp245s0`), PCI address or port GUID. |
 | `provocative ib watch [<id>]` | One timestamped line per link change: leave it running to catch intermittent flaps. |
@@ -95,6 +102,40 @@ image includes the open-source ones. A missing tool only means that item is mark
 
 Common options: `--json`, `--since 24h|7d|2w` (kernel-log window, default 7d), `--no-color`,
 `--keep-process-names`, `--host-root DIR` (set automatically in the container).
+
+## Compare NVLink health
+
+`provocative gpu nvlink` puts on one screen what `nvidia-smi nvlink --status` and
+`--errorcounters` spread over thousands of lines, so two servers can be compared side by side:
+
+```
+$ sudo provocative gpu nvlink --sample 60
+[nvlink] ran - counters read twice, 60 s apart
+  GPU  SXM  SERIAL         LINKS UP  SPEED    FABRIC     WORST COUNTER
+  ---  ---  -------------  --------  -------  ---------  ----------------------------------------------------
+  0    1    1650000000001  18/18     50 GB/s  Completed  link 0 lane 0: 9,151,020 corrected raw errors, 512/s
+  1    8    1650000000008  17/18     50 GB/s  Completed  link 5: 3 recoveries
+
+  GPU  SXM  LINK  STATE     RECOVERED  FAILED  ERRORS  RESENT  CORRECTED                         CORRECTED NOW
+  ---  ---  ----  --------  ---------  ------  ------  ------  --------------------------------  --------------------------
+  0    1    0     50 GB/s   0          0       0       0       lane 0: 9,151,020, lane 1: 2,457  lane 0: 512/s, lane 1: 0/s
+  1    8    5     50 GB/s   3          0       0       0       lane 0: 830, lane 1: 90           lane 0: 0.5/s, lane 1: 0/s
+  1    8    11    inactive  0          0       0       0       lane 0: 14,400, lane 1: 4,030     lane 0: 0/s, lane 1: 0/s
+
+  CRIT  [GPU-NVLINK-DOWN] GPU1 SXM8 (00000000:F4:00.0): 17 of 18 NVLinks up (down: link 11)
+  WARN  [GPU-NVLINK-CLIMBING] GPU1 SXM8 (00000000:F4:00.0): NVLink error counters rose during the 60 s sample: link 5 ...
+  INFO  [GPU-NVLINK-CORRECTED-RATE] corrected raw errors during the 60 s sample: highest GPU0 SXM1 link 0 lane 0 at 512/s; next highest 1.0/s, median 0/s over the 72 lanes of this host. ...
+```
+
+* **RECOVERED, FAILED, ERRORS** should be 0. **RESENT** (replay, CRC, PLR retries) means that data
+  was sent again and nothing was lost; it matters when it keeps rising.
+* **CORRECTED** counts bits that error correction repaired: raw errors per lane, or FEC bins per link
+  on drivers that do not report lanes. Some are normal and the spread between lanes is wide.
+  **NVIDIA publishes no limit for them**, so the tool reports the rate and how it compares with the
+  other lanes of the same host, always as INFO. On its own it is not a fault.
+* The expected number of links comes from the GPU model for HGX boards (18 on H100, H200, B200 and
+  B300; 12 on A100 SXM). Cards joined by a bridge are compared with the same model in the same host.
+* `doctor` includes this check without the sample (it takes about a second).
 
 ## Before you send a bundle: what it captures
 

@@ -37,29 +37,54 @@ def count_pci_gpus(runner: Runner) -> Optional[int]:
     return n
 
 
+def no_driver(check_name: str, runner: Runner) -> Optional[CheckResult]:
+    """The result of a GPU check on a host without nvidia-smi; None when nvidia-smi is there."""
+    if runner.has("nvidia-smi"):
+        return None
+    pci = count_pci_gpus(runner)
+    if pci:
+        return CheckResult(
+            check_name,
+            Status.UNAVAILABLE,
+            [Finding(Severity.CRIT, "GPU-NO-DRIVER", "gpu",
+                     f"{pci} NVIDIA GPU(s) on the PCI bus but nvidia-smi is not installed or not on PATH",
+                     "Install/load the NVIDIA driver, or run provocative with the driver's PATH.")],
+            {"pci_gpus": pci},
+        )
+    return CheckResult(check_name, Status.SKIPPED, note="no NVIDIA GPUs or driver found")
+
+
+def smi_failed(errors: List[str]) -> Finding:
+    return Finding(Severity.CRIT, "GPU-SMI-FAILED", "gpu",
+                   "nvidia-smi could not list GPUs: " + "; ".join(errors),
+                   "Check that the NVIDIA driver is loaded (lsmod | grep nvidia).")
+
+
+def fabric_findings(g: smi.Gpu) -> List[Finding]:
+    if not g.fabric_state or (g.fabric_state.lower() == "completed"
+                              and (g.fabric_status or "success").lower() == "success"):
+        return []
+    who = g.label()
+    return [Finding(
+        Severity.WARN, "GPU-FABRIC-NOT-READY", who,
+        f"{who}: NVLink fabric state '{g.fabric_state}', status '{g.fabric_status}'",
+        "Check nvidia-fabricmanager (systemctl status nvidia-fabricmanager) and its log.",
+        {"gpu_index": g.index, "bus_id": g.bus_id, "serial": g.serial, "module_id": g.module_id,
+         "fabric_state": g.fabric_state, "fabric_status": g.fabric_status})]
+
+
 def check(runner: Runner, klog: Optional[KernelLog], keep_process_names: bool = False,
           boot_iso: Optional[str] = None) -> CheckResult:
     """boot_iso: when the host last booted (UTC, ISO); Xids older than that are history."""
-    if not runner.has("nvidia-smi"):
-        pci = count_pci_gpus(runner)
-        if pci:
-            return CheckResult(
-                "gpu",
-                Status.UNAVAILABLE,
-                [Finding(Severity.CRIT, "GPU-NO-DRIVER", "gpu",
-                         f"{pci} NVIDIA GPU(s) on the PCI bus but nvidia-smi is not installed or not on PATH",
-                         "Install/load the NVIDIA driver, or run provocative with the driver's PATH.")],
-                {"pci_gpus": pci},
-            )
-        return CheckResult("gpu", Status.SKIPPED, note="no NVIDIA GPUs or driver found")
+    early = no_driver("gpu", runner)
+    if early is not None:
+        return early
 
     res = smi.collect(runner)
     findings: List[Finding] = []
     data: Dict[str, object] = {"driver": res.driver, "errors": res.errors}
     if not res.gpus:
-        findings.append(Finding(Severity.CRIT, "GPU-SMI-FAILED", "gpu",
-                                "nvidia-smi could not list GPUs: " + "; ".join(res.errors),
-                                "Check that the NVIDIA driver is loaded (lsmod | grep nvidia)."))
+        findings.append(smi_failed(res.errors))
         return CheckResult("gpu", Status.RAN, findings, data)
 
     pci_count = count_pci_gpus(runner)
@@ -147,13 +172,7 @@ def _gpu_findings(g: smi.Gpu) -> List[Finding]:
     if g.ecc_mode and g.ecc_mode.lower() != "enabled":
         f.append(Finding(Severity.WARN, "GPU-ECC-DISABLED", who, f"{who}: ECC mode is {g.ecc_mode}",
                          "Re-enable ECC (nvidia-smi -e 1) and reset the GPU.", ev))
-    if g.fabric_state and (g.fabric_state.lower() != "completed"
-                           or (g.fabric_status or "success").lower() != "success"):
-        f.append(Finding(
-            Severity.WARN, "GPU-FABRIC-NOT-READY", who,
-            f"{who}: NVLink fabric state '{g.fabric_state}', status '{g.fabric_status}'",
-            "Check nvidia-fabricmanager (systemctl status nvidia-fabricmanager) and its log.",
-            dict(ev, fabric_state=g.fabric_state, fabric_status=g.fabric_status)))
+    f.extend(fabric_findings(g))
     return f
 
 
