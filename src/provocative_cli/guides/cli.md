@@ -39,7 +39,7 @@ The LAST line of every command (text mode) is one line you can parse:
 
 | KIND | Printed by | Keys |
 |---|---|---|
-| OK, INFO, WARN, CRIT | `doctor`, `gpu`, `ib`, `ib port` | `exit` `crit` `warn` `info` `next` |
+| OK, INFO, WARN, CRIT | `doctor`, `gpu`, `gpu nvlink`, `ib`, `ib port` | `exit` `crit` `warn` `info` `next` |
 | OK, INFO, WARN, CRIT | `cpu` | `exit` `crit` `warn` `info` `sockets` `clamped` `hsmp` `limit_sources` `next` |
 | XID | `gpu xid` | `exit` `events` `source` |
 | WATCH | `ib watch` | `exit` `changes` |

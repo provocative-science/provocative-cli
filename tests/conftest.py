@@ -84,6 +84,8 @@ def host_table(extra: Optional[Dict[str, object]] = None) -> Dict[str, object]:
         "nvidia-smi --query-gpu=*": (0, fixture("nvidia-smi-query-gpu.csv")),
         "nvidia-smi --query-remapped-rows=*": (0, fixture("nvidia-smi-remapped-rows.csv")),
         "nvidia-smi -q": (0, fixture("nvidia-smi-q.txt")),
+        "nvidia-smi nvlink --status": (0, fixture("nvidia-smi-nvlink-status.txt")),
+        "nvidia-smi nvlink --errorcounters": (0, fixture("nvidia-smi-nvlink-errorcounters.txt")),
         "lspci -n -d 10de:": (0, LSPCI_TWO_GPUS),
         "journalctl _TRANSPORT=kernel*": (0, fixture("journal-kernel.txt")),
         "smpquery -C mlx5_7 -P 1 -D nodeinfo 0,1": (0, fixture("smpquery-nodeinfo-switch.txt")),

@@ -10,6 +10,7 @@ from typing import Callable, List, Optional
 from . import __version__, hostinfo, logs
 from .cpu import health as cpu_health
 from .gpu import health as gpu_health
+from .gpu import nvlink, smi
 from .ib import health as ib_health
 from .model import CheckResult, Report, Status
 from .runner import Runner
@@ -19,6 +20,9 @@ from .runner import Runner
 class Options:
     window: dt.timedelta = dt.timedelta(days=7)
     gpu: bool = True
+    nvlink: Optional[bool] = None  # None: together with the gpu check
+    nvlink_sample_s: Optional[float] = None
+    nvlink_all: bool = False
     ib: bool = True
     cpu: bool = True
     cpu_probe: bool = True
@@ -36,6 +40,15 @@ def _guarded(name: str, fn: Callable[[], CheckResult]) -> CheckResult:
     except Exception as exc:  # a broken check must not hide the others
         return CheckResult(name, Status.ERROR, note=f"{type(exc).__name__}: {exc}",
                            data={"traceback": traceback.format_exc()})
+
+
+def _nvlink(runner: Runner, opts: Options, gpu: Optional[CheckResult]) -> CheckResult:
+    gpus = None
+    if gpu is not None:  # the gpu check ran: use its GPU list, and leave driver problems to it
+        gpus = [smi.Gpu(**g) for g in gpu.data.get("gpus") or []]
+        if not gpus:
+            return CheckResult("nvlink", Status.SKIPPED, note="no GPU to check (see the gpu check)")
+    return nvlink.check(runner, gpus, sample_s=opts.nvlink_sample_s, all_links=opts.nvlink_all)
 
 
 def run(runner: Runner, opts: Options, now: Optional[dt.datetime] = None) -> Report:
@@ -59,6 +72,9 @@ def run(runner: Runner, opts: Options, now: Optional[dt.datetime] = None) -> Rep
     if opts.gpu:
         checks.append(_guarded("gpu", lambda: gpu_health.check(
             runner, klog, keep_process_names=opts.keep_process_names, boot_iso=boot_iso)))
+    if opts.nvlink or (opts.nvlink is None and opts.gpu):
+        gpu = checks[0] if opts.gpu else None
+        checks.append(_guarded("nvlink", lambda: _nvlink(runner, opts, gpu)))
     if opts.ib:
         checks.append(_guarded("ib", lambda: ib_health.check(
             runner, klog, selector=opts.ib_selector, with_peer=opts.peer,

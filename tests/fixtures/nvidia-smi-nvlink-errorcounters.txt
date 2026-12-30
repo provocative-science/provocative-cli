@@ -1,0 +1,166 @@
+GPU 0: NVIDIA B200 (UUID: GPU-11111111-2222-3333-4444-555555555501)
+	 Link 0: Tx packets: 1000000
+	 Link 0: Tx bytes: 64000000
+	 Link 0: Rx packets: 1000100
+	 Link 0: Rx bytes: 64006400
+	 Link 0: Malformed packet Errors: 0
+	 Link 0: Buffer overrun Errors: 0
+	 Link 0: Rx Errors: 0
+	 Link 0: Rx remote Errors: 0
+	 Link 0: Rx General Errors: 0
+	 Link 0: Local link integrity Errors: 0
+	 Link 0: Tx discards: 0
+	 Link 0: Link recovery successful events: 0
+	 Link 0: Link recovery failed events: 0
+	 Link 0: Total link recovery events: 0
+	 Link 0: Effective Errors: 0
+	 Link 0: Effective BER: 15e-255
+	 Link 0: Symbol Errors: 0
+	 Link 0: Symbol BER: 15e-255
+	 Link 0: FEC Errors - 0: 9000000000
+	 Link 0: FEC Errors - 1: 1510
+	 Link 0: FEC Errors - 2: 3
+	 Link 0: FEC Errors - 3: 0
+	 Link 0: FEC Errors - 4: 0
+	 Link 0: FEC Errors - 5: 0
+	 Link 0: FEC Errors - 6: 0
+	 Link 0: FEC Errors - 7: 0
+	 Link 0: FEC Errors - 8: 0
+	 Link 0: FEC Errors - 9: 0
+	 Link 0: FEC Errors - 10: 0
+	 Link 0: FEC Errors - 11: 0
+	 Link 0: FEC Errors - 12: 0
+	 Link 0: FEC Errors - 13: 0
+	 Link 0: FEC Errors - 14: 0
+	 Link 0: FEC Errors - 15: 0
+	 Link 0: Raw BER Lane 0: 520
+	 Link 0: Raw BER Lane 1: 1040
+	 Link 0: Raw BER Total: 264
+	 Link 0: Raw Errors Lane 0: 1200
+	 Link 0: Raw Errors Lane 1: 310
+	 Link 0: PLR Xmit Blocks: 4500000000
+	 Link 0: PLR Xmit Retry Blocks: 0
+	 Link 1: Tx packets: 1000001
+	 Link 1: Tx bytes: 64000001
+	 Link 1: Rx packets: 1000101
+	 Link 1: Rx bytes: 64006401
+	 Link 1: Malformed packet Errors: 0
+	 Link 1: Buffer overrun Errors: 0
+	 Link 1: Rx Errors: 0
+	 Link 1: Rx remote Errors: 0
+	 Link 1: Rx General Errors: 0
+	 Link 1: Local link integrity Errors: 0
+	 Link 1: Tx discards: 0
+	 Link 1: Link recovery successful events: 0
+	 Link 1: Link recovery failed events: 0
+	 Link 1: Total link recovery events: 0
+	 Link 1: Effective Errors: 0
+	 Link 1: Effective BER: 15e-255
+	 Link 1: Symbol Errors: 0
+	 Link 1: Symbol BER: 15e-255
+	 Link 1: FEC Errors - 0: 9000000001
+	 Link 1: FEC Errors - 1: 2255
+	 Link 1: FEC Errors - 2: 3
+	 Link 1: FEC Errors - 3: 0
+	 Link 1: FEC Errors - 4: 0
+	 Link 1: FEC Errors - 5: 0
+	 Link 1: FEC Errors - 6: 0
+	 Link 1: FEC Errors - 7: 0
+	 Link 1: FEC Errors - 8: 0
+	 Link 1: FEC Errors - 9: 0
+	 Link 1: FEC Errors - 10: 0
+	 Link 1: FEC Errors - 11: 0
+	 Link 1: FEC Errors - 12: 0
+	 Link 1: FEC Errors - 13: 0
+	 Link 1: FEC Errors - 14: 0
+	 Link 1: FEC Errors - 15: 0
+	 Link 1: Raw BER Lane 0: 520
+	 Link 1: Raw BER Lane 1: 1040
+	 Link 1: Raw BER Total: 264
+	 Link 1: Raw Errors Lane 0: 45
+	 Link 1: Raw Errors Lane 1: 2210
+	 Link 1: PLR Xmit Blocks: 4500000001
+	 Link 1: PLR Xmit Retry Blocks: 0
+GPU 1: NVIDIA B200 (UUID: GPU-11111111-2222-3333-4444-555555555508)
+	 Link 0: Tx packets: 1000000
+	 Link 0: Tx bytes: 64000000
+	 Link 0: Rx packets: 1000100
+	 Link 0: Rx bytes: 64006400
+	 Link 0: Malformed packet Errors: 0
+	 Link 0: Buffer overrun Errors: 0
+	 Link 0: Rx Errors: 0
+	 Link 0: Rx remote Errors: 0
+	 Link 0: Rx General Errors: 0
+	 Link 0: Local link integrity Errors: 0
+	 Link 0: Tx discards: 0
+	 Link 0: Link recovery successful events: 0
+	 Link 0: Link recovery failed events: 0
+	 Link 0: Total link recovery events: 0
+	 Link 0: Effective Errors: 0
+	 Link 0: Effective BER: 15e-255
+	 Link 0: Symbol Errors: 0
+	 Link 0: Symbol BER: 15e-255
+	 Link 0: FEC Errors - 0: 9000000000
+	 Link 0: FEC Errors - 1: 997
+	 Link 0: FEC Errors - 2: 3
+	 Link 0: FEC Errors - 3: 0
+	 Link 0: FEC Errors - 4: 0
+	 Link 0: FEC Errors - 5: 0
+	 Link 0: FEC Errors - 6: 0
+	 Link 0: FEC Errors - 7: 0
+	 Link 0: FEC Errors - 8: 0
+	 Link 0: FEC Errors - 9: 0
+	 Link 0: FEC Errors - 10: 0
+	 Link 0: FEC Errors - 11: 0
+	 Link 0: FEC Errors - 12: 0
+	 Link 0: FEC Errors - 13: 0
+	 Link 0: FEC Errors - 14: 0
+	 Link 0: FEC Errors - 15: 0
+	 Link 0: Raw BER Lane 0: 520
+	 Link 0: Raw BER Lane 1: 1040
+	 Link 0: Raw BER Total: 264
+	 Link 0: Raw Errors Lane 0: 980
+	 Link 0: Raw Errors Lane 1: 17
+	 Link 0: PLR Xmit Blocks: 4500000000
+	 Link 0: PLR Xmit Retry Blocks: 0
+	 Link 1: Tx packets: 1000001
+	 Link 1: Tx bytes: 64000001
+	 Link 1: Rx packets: 1000101
+	 Link 1: Rx bytes: 64006401
+	 Link 1: Malformed packet Errors: 0
+	 Link 1: Buffer overrun Errors: 0
+	 Link 1: Rx Errors: 0
+	 Link 1: Rx remote Errors: 0
+	 Link 1: Rx General Errors: 0
+	 Link 1: Local link integrity Errors: 0
+	 Link 1: Tx discards: 0
+	 Link 1: Link recovery successful events: 0
+	 Link 1: Link recovery failed events: 0
+	 Link 1: Total link recovery events: 0
+	 Link 1: Effective Errors: 0
+	 Link 1: Effective BER: 15e-255
+	 Link 1: Symbol Errors: 0
+	 Link 1: Symbol BER: 15e-255
+	 Link 1: FEC Errors - 0: 9000000001
+	 Link 1: FEC Errors - 1: 3945
+	 Link 1: FEC Errors - 2: 3
+	 Link 1: FEC Errors - 3: 0
+	 Link 1: FEC Errors - 4: 0
+	 Link 1: FEC Errors - 5: 0
+	 Link 1: FEC Errors - 6: 0
+	 Link 1: FEC Errors - 7: 0
+	 Link 1: FEC Errors - 8: 0
+	 Link 1: FEC Errors - 9: 0
+	 Link 1: FEC Errors - 10: 0
+	 Link 1: FEC Errors - 11: 0
+	 Link 1: FEC Errors - 12: 0
+	 Link 1: FEC Errors - 13: 0
+	 Link 1: FEC Errors - 14: 0
+	 Link 1: FEC Errors - 15: 0
+	 Link 1: Raw BER Lane 0: 520
+	 Link 1: Raw BER Lane 1: 1040
+	 Link 1: Raw BER Total: 264
+	 Link 1: Raw Errors Lane 0: 3305
+	 Link 1: Raw Errors Lane 1: 640
+	 Link 1: PLR Xmit Blocks: 4500000001
+	 Link 1: PLR Xmit Retry Blocks: 0

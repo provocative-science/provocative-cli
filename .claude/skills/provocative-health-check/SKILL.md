@@ -17,8 +17,8 @@ metadata:
 # Check GPU and InfiniBand health
 
 ## When to Use
-- Someone reports a GPU error (Xid, ECC, "row remapping pending"), a missing GPU, or an
-  InfiniBand link that is down, slow or flapping.
+- Someone reports a GPU error (Xid, ECC, "row remapping pending"), a missing GPU, slow GPU-to-GPU
+  (NVLink) traffic, or an InfiniBand link that is down, slow or flapping.
 - Before handing a host back to work after a fix.
 - When asked whether a host is healthy.
 For collecting files to send to Provocative, use `provocative-support-bundle` afterwards.
@@ -57,6 +57,10 @@ Optional window: `sudo provocative doctor --since 24h`.
    flap seen in those 30 minutes).
 6. If a finding is about Xids, list them with times:
        sudo provocative gpu xid
+   If a code starts with `GPU-NVLINK-`, or the question is about NVLink, measure for one minute:
+       sudo provocative gpu nvlink --sample 60
+   Report every row of the second table (links with something to report) and the
+   `GPU-NVLINK-CORRECTED-RATE` line. Run it on both servers when asked to compare two.
 7. Report to the human, in this order:
    - the RESULT line, word for word;
    - every CRIT and WARN line with its `->` action;
@@ -73,6 +77,9 @@ Optional window: `sudo provocative doctor --since 24h`.
   runs a few hours apart instead of judging one number.
 - `host adapter ... (back-to-back)` in the SWITCH PORT column: that link goes straight to another
   server, with no switch. For the other end, run provocative on that server.
+- NVLink corrected errors (`GPU-NVLINK-CORRECTED-RATE`, `GPU-NVLINK-CORRECTED-TOTAL`) are repaired
+  errors. NVIDIA publishes no limit for them: report the rate and the comparison with the other
+  lanes, and do NOT call the link or the GPU faulty because of them alone.
 - `GPU-ECC-UE-LIFETIME` and other INFO lines alone are not a problem.
 - Do not run `nvidia-smi -r`, reboot, drain a scheduler, clear counters or reseat anything.
   Those are human decisions, even when a finding's action mentions them.
